@@ -4,6 +4,9 @@ import json
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+ALLOWED_HOSTS = ("127.0.0.1:4173", "localhost:4173")
+ALLOWED_ORIGINS = ("http://127.0.0.1:4173", "http://localhost:4173")
+
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -18,13 +21,33 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_GET(self):
+        if self.path == "/api/knowledge":
+            if self.headers.get("Host") not in ALLOWED_HOSTS:
+                self.send_json(403, {"error": "Origen no permitido."})
+                return
+            try:
+                request = Request("http://127.0.0.1:8787/api/knowledge", method="GET")
+                with urlopen(request, timeout=15) as response:
+                    self.send_json(response.status, json.load(response))
+            except HTTPError as error:
+                try:
+                    self.send_json(error.code, json.load(error))
+                except (ValueError, OSError):
+                    self.send_json(503, {"error": "Workers AI no está disponible."})
+            except (URLError, TimeoutError, OSError):
+                self.send_json(
+                    503,
+                    {"error": "No hay conexión con Workers AI. Ejecuta npm run dev:ai-demo."},
+                )
+            return
+        super().do_GET()
+
     def do_POST(self):
         if self.path != "/api/chat":
             self.send_json(404, {"error": "Ruta no encontrada."})
             return
-        if self.headers.get("Host") not in ("127.0.0.1:4173", "localhost:4173") or self.headers.get("Origin") not in (
-            "http://127.0.0.1:4173", "http://localhost:4173"
-        ):
+        if self.headers.get("Host") not in ALLOWED_HOSTS or self.headers.get("Origin") not in ALLOWED_ORIGINS:
             self.send_json(403, {"error": "Origen no permitido."})
             return
         try:
@@ -33,10 +56,11 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json(413, {"error": "Consulta demasiado grande."})
                 return
             data = self.rfile.read(length)
-            # The demo worker uses synthetic context, never the PDFs stored locally.
             request = Request(
-                "http://127.0.0.1:8787/api/chat", data=data,
-                headers={"Content-Type": "application/json"}, method="POST"
+                "http://127.0.0.1:8787/api/chat",
+                data=data,
+                headers={"Content-Type": "application/json"},
+                method="POST",
             )
             with urlopen(request, timeout=120) as response:
                 self.send_json(response.status, json.load(response))
@@ -46,7 +70,10 @@ class Handler(SimpleHTTPRequestHandler):
             except (ValueError, OSError):
                 self.send_json(503, {"error": "Workers AI no está disponible."})
         except (URLError, TimeoutError, OSError):
-            self.send_json(503, {"error": "No hay conexión con Workers AI. Inicia el servidor de IA de prueba."})
+            self.send_json(
+                503,
+                {"error": "No hay conexión con Workers AI. Inicia el servidor con npm run dev:ai-demo."},
+            )
         except ValueError:
             self.send_json(400, {"error": "Consulta inválida."})
 

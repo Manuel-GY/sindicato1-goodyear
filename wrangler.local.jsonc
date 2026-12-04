@@ -1,0 +1,7 @@
+{
+  "name": "sindicato1-ia-local",
+  "main": "cloudflare/local-worker.mjs",
+  "compatibility_date": "2026-12-03",
+  "ai": { "binding": "AI", "remote": true },
+  "dev": { "ip": "127.0.0.1", "port": 8787, "local_protocol": "http" }
+}

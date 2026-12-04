@@ -1,16 +1,24 @@
 {
   "name": "sindicato1-goodyear",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Portal institucional y demostración del asistente del contrato colectivo.",
+  "description": "Portal institucional, autenticación RUT (D1), documentos (R2) y Asistente IA (Workers AI) del Sindicato Nacional N°1 Goodyear Chile.",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "node build-public.mjs",
-    "test": "node --check app.js && node --test cloudflare/worker.test.mjs",
+    "index:knowledge": "node scripts/build-knowledge.mjs",
+    "index:knowledge:safe": "node scripts/build-knowledge.mjs --no-pdfs",
+    "build": "node scripts/build-knowledge.mjs --no-pdfs && node build-public.mjs",
+    "test": "node --check app.js && node --check scripts/build-knowledge.mjs && node --check scripts/sync-r2.mjs && node --check scripts/seed-member.mjs && node --test cloudflare/worker.test.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply sindicato1-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply sindicato1-db --remote",
+    "r2:sync:local": "node scripts/sync-r2.mjs --local",
+    "r2:sync:remote": "node scripts/sync-r2.mjs --remote",
     "dev": "wrangler dev",
     "dev:ai-demo": "wrangler dev --config wrangler.demo.jsonc",
+    "dev:ai-local": "wrangler dev --config wrangler.local.jsonc",
+    "preview": "python preview.py",
     "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
