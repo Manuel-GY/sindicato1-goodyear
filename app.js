@@ -526,12 +526,22 @@ const portalTemplates = {
   `,
   contactos: `
     <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
-    <h2>Directorio de contactos</h2>
-    <p class="portal-subtitle">Canales oficiales del sindicato (Lunes a viernes 9:00 a 19:00 hrs)</p>
+    <h2>Directiva y canales de contacto</h2>
+    <p class="portal-subtitle">Representación vigente y canales oficiales del sindicato (Lunes a viernes 9:00 a 19:00 hrs)</p>
     <div class="resource-grid">
       <article class="resource-card">
+        <h3>Directiva vigente</h3>
+        <ul class="resource-list">
+          <li><strong>Presidente:</strong> Juan Carlos Lorca Candia</li>
+          <li><strong>Tesorero:</strong> Claudio Antonio Segovia Gómez</li>
+          <li><strong>Secretario:</strong> Wladimir Alejandro Bustos Ríos</li>
+          <li><strong>Primer Director:</strong> Manuel Huerta</li>
+          <li><strong>Segundo Director:</strong> Carlos Silva</li>
+        </ul>
+      </article>
+      <article class="resource-card">
         <h3>Correo oficial del sindicato</h3>
-        <p>Canal directo de la directiva (Presidente Juan Carlos Lorca) para orientación gremial, beneficios, consultas y documentación de socios.</p>
+        <p>Canal directo de la directiva para orientación gremial, beneficios, consultas y documentación de socios.</p>
         <a href="mailto:sindicatogy@gmail.com">sindicatogy@gmail.com →</a>
       </article>
       <article class="resource-card">
@@ -540,13 +550,9 @@ const portalTemplates = {
         <a href="mailto:sindicatogy@gmail.com?subject=Solicitud%20Asesor%C3%ADa%20Legal">Solicitar hora por correo →</a>
       </article>
       <article class="resource-card">
-        <h3>Sede sindical (Maipú)</h3>
-        <p>Referencia Av. Pajarito, Maipú. Escríbenos por correo para coordinar atención presencial de lunes a viernes de 9:00 a 19:00 hrs.</p>
+        <h3>Sede sindical y trámites RRHH</h3>
+        <p>Referencia sede en Av. Pajarito, Maipú (coordinar visita vía correo). Liquidaciones y licencias médicas se gestionan en RRHH de planta.</p>
         <a href="mailto:sindicatogy@gmail.com?subject=Coordinar%20Atenci%C3%B3n%20Presencial">Coordinar por correo →</a>
-      </article>
-      <article class="resource-card">
-        <h3>Trámites administrativos de planta</h3>
-        <p>Liquidaciones de sueldo, recepción de licencias médicas y formularios internos de empresa se gestionan directamente en Recursos Humanos de planta.</p>
       </article>
     </div>
   `,

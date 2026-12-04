@@ -147,10 +147,13 @@ test("encuentra información general real del sindicato", () => {
   assert.ok(taller.length > 0);
   assert.match(taller[0].text, /25%/);
 
-  const directiva = retrieve(KNOWLEDGE_INDEX, "¿Quién es el presidente y cuál es el correo oficial?", []);
+  const directiva = retrieve(KNOWLEDGE_INDEX, "¿Quiénes componen la directiva, tesorero y directores?", []);
   assert.ok(directiva.length > 0);
-  assert.match(directiva[0].text, /Juan Carlos Lorca/);
-  assert.match(directiva[0].text, /sindicatogy@gmail\.com/);
+  assert.match(directiva[0].text, /Juan Carlos Lorca Candia/);
+  assert.match(directiva[0].text, /Claudio Antonio Segovia/);
+  assert.match(directiva[0].text, /Wladimir Alejandro Bustos/);
+  assert.match(directiva[0].text, /Manuel Huerta/);
+  assert.match(directiva[0].text, /Carlos Silva/);
 });
 
 test("bloquea API, conocimiento y documentos hasta conectar autenticación real", async () => {

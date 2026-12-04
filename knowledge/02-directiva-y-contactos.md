@@ -5,11 +5,17 @@ category: directiva
 portalSection: contactos
 ---
 
-# Directiva y canales oficiales de contacto
+# Directiva vigente y canales oficiales de contacto
 
-## Directiva sindical
-La directiva del Sindicato de Trabajadores N°1 de Goodyear representa a los socios mediante gestión cercana, reuniones permanentes y canales oficiales de atención.
-- **Presidente:** Juan Carlos Lorca.
+## Integrantes de la directiva sindical
+La directiva vigente del Sindicato Nacional N°1 de Trabajadores de Goodyear Chile está integrada por:
+- **Presidente:** Juan Carlos Lorca Candia.
+- **Tesorero:** Claudio Antonio Segovia Gómez.
+- **Secretario:** Wladimir Alejandro Bustos Ríos.
+- **Primer Director:** Manuel Huerta.
+- **Segundo Director:** Carlos Silva.
+
+## Canal oficial de contacto y horario
 - **Correo oficial de contacto:** `sindicatogy@gmail.com`.
 - **Horario de atención:** Lunes a viernes de 9:00 a 19:00 hrs.
 

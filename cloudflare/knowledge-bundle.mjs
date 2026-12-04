@@ -1,7 +1,7 @@
 // Generado automáticamente por scripts/build-knowledge.mjs desde knowledge/ (sin PDFs privados).
 export const KNOWLEDGE_INDEX = {
   "version": 2,
-  "updatedAt": "2026-12-04T20:48:22.460Z",
+  "updatedAt": "2026-12-04T21:02:16.384Z",
   "documents": [
     {
       "docId": "institucional",
@@ -19,7 +19,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "contactos",
       "href": null,
       "sourceType": "markdown",
-      "chunks": 3
+      "chunks": 4
     },
     {
       "docId": "beneficios",
@@ -121,15 +121,27 @@ export const KNOWLEDGE_INDEX = {
       "docId": "directiva-contactos",
       "title": "Directiva, sede y directorio de contactos",
       "category": "directiva",
-      "section": "Directiva sindical",
+      "section": "Integrantes de la directiva sindical",
       "page": null,
       "portalSection": "contactos",
       "href": null,
       "sourceType": "markdown",
-      "text": "La directiva del Sindicato de Trabajadores N°1 de Goodyear representa a los socios mediante gestión cercana, reuniones permanentes y canales oficiales de atención.\n- **Presidente:** Juan Carlos Lorca.\n- **Correo oficial de contacto:** `sindicatogy@gmail.com`.\n- **Horario de atención:** Lunes a viernes de 9:00 a 19:00 hrs."
+      "text": "La directiva vigente del Sindicato Nacional N°1 de Trabajadores de Goodyear Chile está integrada por:\n- **Presidente:** Juan Carlos Lorca Candia.\n- **Tesorero:** Claudio Antonio Segovia Gómez.\n- **Secretario:** Wladimir Alejandro Bustos Ríos.\n- **Primer Director:** Manuel Huerta.\n- **Segundo Director:** Carlos Silva."
     },
     {
       "id": "directiva-contactos#2",
+      "docId": "directiva-contactos",
+      "title": "Directiva, sede y directorio de contactos",
+      "category": "directiva",
+      "section": "Canal oficial de contacto y horario",
+      "page": null,
+      "portalSection": "contactos",
+      "href": null,
+      "sourceType": "markdown",
+      "text": "- **Correo oficial de contacto:** `sindicatogy@gmail.com`.\n- **Horario de atención:** Lunes a viernes de 9:00 a 19:00 hrs."
+    },
+    {
+      "id": "directiva-contactos#3",
       "docId": "directiva-contactos",
       "title": "Directiva, sede y directorio de contactos",
       "category": "directiva",
@@ -141,7 +153,7 @@ export const KNOWLEDGE_INDEX = {
       "text": "- **Comuna:** Maipú, Santiago (referencia Av. Pajarito, Maipú; escribe a `sindicatogy@gmail.com` para coordinar atención presencial antes de acudir).\n- **Referencia planta Goodyear Chile:** Sector Camino a Melipilla / Santa Marta, Maipú."
     },
     {
-      "id": "directiva-contactos#3",
+      "id": "directiva-contactos#4",
       "docId": "directiva-contactos",
       "title": "Directiva, sede y directorio de contactos",
       "category": "directiva",
