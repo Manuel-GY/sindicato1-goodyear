@@ -28,14 +28,37 @@ const SYNONYMS = {
   beneficio: ["beneficios", "convenio", "convenios", "bono", "bienestar"],
   convenios: ["convenio", "beneficios", "salud", "descuento", "bienestar"],
   convenio: ["convenios", "contrato", "colectivo", "beneficios"],
-  escolaridad: ["escolar", "beca", "estudios", "hijos"],
-  escolar: ["escolaridad", "beca", "hijos"],
-  salud: ["medico", "medicos", "dental", "optica", "seguro", "bienestar", "licencia"],
+  escolaridad: ["escolar", "beca", "becas", "estudios", "hijos", "universidad", "universitario", "tecnico", "media"],
+  escolar: ["escolaridad", "beca", "becas", "hijos", "prestamo"],
+  universidad: ["universitario", "beca", "becas", "escolaridad", "semestres"],
+  universitario: ["universidad", "beca", "becas", "escolaridad"],
+  beca: ["becas", "escolaridad", "escolar", "universitario", "tecnico", "media"],
+  becas: ["beca", "escolaridad", "escolar", "universitario", "tecnico", "media"],
+  salud: ["medico", "medicos", "dental", "optica", "seguro", "bienestar", "licencia", "isapre", "fonasa", "enfermo"],
+  enfermo: ["licencia", "medica", "salud", "isapre", "fonasa"],
   medico: ["salud", "licencia", "dental", "bienestar"],
-  hijos: ["hijo", "carga", "cargas", "familia", "familiar"],
-  prestamo: ["prestamos", "credito", "apoyo", "social", "sociales", "bienestar"],
-  prestamos: ["prestamo", "credito", "apoyo", "social", "sociales"],
-  directiva: ["dirigente", "dirigentes", "presidente", "lorca", "secretario", "tesorero", "contacto", "correo", "gremial", "telefono", "whatsapp"],
+  hijos: ["hijo", "carga", "cargas", "familia", "familiar", "natalidad", "nacimiento", "beca"],
+  nacimiento: ["natalidad", "hijo", "hijos", "guagua", "permiso", "bono"],
+  guagua: ["nacimiento", "natalidad", "hijo", "bono", "permiso"],
+  matrimonio: ["casamiento", "casarme", "permiso", "bono", "licencia"],
+  casamiento: ["matrimonio", "permiso", "bono"],
+  fallecimiento: ["muerte", "defuncion", "duelo", "funeraria", "permiso", "bono", "cuota", "mortuoria"],
+  muerte: ["fallecimiento", "defuncion", "duelo", "funeraria", "permiso", "mortuoria"],
+  duelo: ["fallecimiento", "permiso", "funeraria", "defuncion"],
+  colacion: ["casino", "almuerzo", "comida", "alimentacion", "bono"],
+  almuerzo: ["colacion", "casino", "alimentacion"],
+  movilizacion: ["transporte", "locomocion", "bus", "pasaje", "asignacion"],
+  transporte: ["movilizacion", "locomocion", "bus"],
+  gratificacion: ["utilidades", "sueldo", "pago", "bono"],
+  indemnizacion: ["finiquito", "despido", "anos", "servicio", "retiro", "antiguedad"],
+  finiquito: ["indemnizacion", "despido", "retiro", "termino"],
+  antiguedad: ["anos", "servicio", "quinquenio", "indemnizacion", "premio"],
+  extras: ["extraordinarias", "sobretiempo", "horas", "recargo", "jornada"],
+  sobretiempo: ["extras", "extraordinarias", "horas", "recargo"],
+  prestamo: ["prestamos", "credito", "apoyo", "social", "sociales", "bienestar", "emergencia", "escolar"],
+  prestamos: ["prestamo", "credito", "apoyo", "social", "sociales", "emergencia", "escolar"],
+  directiva: ["dirigente", "dirigentes", "presidente", "presi", "lorca", "secretario", "tesorero", "contacto", "correo", "gremial", "telefono", "whatsapp"],
+  presi: ["presidente", "directiva", "lorca"],
   presidente: ["directiva", "lorca", "carlos", "dirigente"],
   contacto: ["contactos", "correo", "email", "telefono", "whatsapp", "horario", "sede", "direccion", "directiva", "rrhh", "bienestar", "prevencion"],
   contactos: ["contacto", "correo", "email", "telefono", "whatsapp", "horario", "directiva", "rrhh", "bienestar", "prevencion"],
@@ -270,6 +293,11 @@ export function retrieve(knowledgeOrPages, question, history = [], options = {})
     return map;
   });
 
+  const rawLower = String(question || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
   const scored = pool
     .map((chunk, index) => {
       let score = 0;
@@ -283,6 +311,19 @@ export function retrieve(knowledgeOrPages, question, history = [], options = {})
           if (metaCount) score += idf * 1.6 * Math.sqrt(Math.min(metaCount, 3));
         }
       }
+      if (score > 0 && terms.length >= 2) {
+        const chunkNorm = `${chunk.title} ${chunk.section} ${chunk.text}`
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+        for (let i = 0; i < terms.length - 1; i += 1) {
+          const bigram = `${terms[i]} ${terms[i + 1]}`;
+          if (chunkNorm.includes(bigram)) score *= 1.18;
+        }
+      }
+      if (rawLower.includes("6x2") && chunk.text.toLowerCase().includes("6x2")) {
+        score += 3;
+      }
       return { chunk, score };
     })
     .filter((item) => item.score > 0)
@@ -290,8 +331,8 @@ export function retrieve(knowledgeOrPages, question, history = [], options = {})
 
   if (!scored.length) return [];
 
-  const maxResults = normalized.legacy ? 4 : 5;
-  const threshold = scored[0].score * (normalized.legacy ? 0.45 : 0.35);
+  const maxResults = normalized.legacy ? 4 : 6;
+  const threshold = scored[0].score * (normalized.legacy ? 0.45 : 0.32);
   const selected = scored.filter((item) => item.score >= threshold).slice(0, maxResults);
 
   if (normalized.legacy) {
@@ -380,7 +421,7 @@ export async function generateAnswer(ai, knowledgeOrPages, question, history = [
     content: `FUENTES DEL SINDICATO:\n${context}\n\nPREGUNTA DEL SOCIO:\n${question}`
   });
 
-  const result = await ai.run(MODEL, { messages, max_tokens: 650, temperature: 0.1 });
+  const result = await ai.run(MODEL, { messages, max_tokens: 750, temperature: 0.1 });
   const answer = typeof result?.response === "string" ? result.response.trim() : "";
   if (!answer) throw new Error("Respuesta vacía del modelo");
 
@@ -390,7 +431,8 @@ export async function generateAnswer(ai, knowledgeOrPages, question, history = [
       answer:
         "No pude verificar las referencias de esta respuesta. Revisa las fuentes consultadas o reformula tu pregunta.",
       pages: [],
-      sources: selected.map((chunk, index) => formatSource(chunk, index + 1))
+      sources: selected.map((chunk, index) => formatSource(chunk, index + 1)),
+      followups: []
     };
   }
 
@@ -402,8 +444,35 @@ export async function generateAnswer(ai, knowledgeOrPages, question, history = [
   const pages = [...new Set(sources.map((s) => s.page).filter((p) => typeof p === "number"))].sort(
     (a, b) => a - b
   );
+  const followups = buildFollowups(sources, question);
 
-  return { answer, pages, sources };
+  return { answer, pages, sources, followups };
+}
+
+function buildFollowups(sources, question) {
+  const categories = new Set(sources.map((s) => s.category));
+  const q = String(question || "").toLowerCase();
+  const list = [];
+
+  if (categories.has("contrato")) {
+    if (!q.includes("requisito")) list.push("¿Cuáles son los requisitos y plazos para solicitarlo?");
+    if (!q.includes("fecha") && !q.includes("cuando")) list.push("¿En qué fecha se paga o aplica?");
+    if (!q.includes("excepci")) list.push("¿Tiene alguna excepción o condición especial?");
+  } else if (categories.has("beneficios")) {
+    list.push("¿Cómo solicito este beneficio o convenio?");
+    list.push("¿Qué otros convenios vigentes existen?");
+  } else if (categories.has("turnos")) {
+    list.push("¿Qué dice el contrato sobre jornada y horas extras?");
+    list.push("¿Cómo contacto a la directiva por dudas de turno?");
+  } else if (categories.has("directiva")) {
+    list.push("¿Cuál es el horario de atención y WhatsApp?");
+    list.push("¿Qué cubre la asesoría legal del sindicato?");
+  } else {
+    list.push("¿Qué beneficios del contrato colectivo existen?");
+    list.push("¿Cómo me comunico con la directiva?");
+  }
+
+  return list.slice(0, 3);
 }
 
 function formatSource(chunk, ref) {
@@ -660,6 +729,18 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Método no permitido", { status: 405 });
     }
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+    const headers = new Headers(assetResponse.headers);
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    headers.set("X-Frame-Options", "SAMEORIGIN");
+    if (path.startsWith("/img/") && !headers.has("Cache-Control")) {
+      headers.set("Cache-Control", "public, max-age=86400");
+    }
+    return new Response(assetResponse.body, {
+      status: assetResponse.status,
+      statusText: assetResponse.statusText,
+      headers
+    });
   }
 };

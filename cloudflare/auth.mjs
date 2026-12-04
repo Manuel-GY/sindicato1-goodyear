@@ -396,6 +396,55 @@ export async function handleAuthRoute(request, env) {
     );
   }
 
+  if (path === "/api/auth/change-password") {
+    if (request.method !== "POST") return new Response("Método no permitido", { status: 405 });
+    const member = await getAuthenticatedMember(request, env);
+    if (!member) {
+      return Response.json(
+        { error: "Debes iniciar sesión para cambiar tu contraseña." },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return Response.json({ error: "Solicitud inválida." }, { status: 400 });
+    }
+    const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
+    const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
+    const confirmPassword = typeof body?.confirmPassword === "string" ? body.confirmPassword : "";
+
+    if (!currentPassword || newPassword.length < 6 || newPassword.length > 128) {
+      return Response.json(
+        { error: "La nueva contraseña debe tener entre 6 y 128 caracteres." },
+        { status: 400 }
+      );
+    }
+    if (newPassword !== confirmPassword) {
+      return Response.json({ error: "Las contraseñas nuevas no coinciden." }, { status: 400 });
+    }
+
+    const row = await env.DB.prepare("SELECT password_hash FROM members WHERE rut = ?")
+      .bind(member.rut)
+      .first();
+    if (!row?.password_hash || !(await verifyPassword(currentPassword, row.password_hash))) {
+      return Response.json(
+        { error: "La contraseña actual no es correcta." },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    const nextHash = await hashPassword(newPassword);
+    await env.DB.prepare(
+      "UPDATE members SET password_hash = ?, updated_at = datetime('now') WHERE rut = ?"
+    )
+      .bind(nextHash, member.rut)
+      .run();
+
+    return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  }
+
   return new Response("No encontrado", { status: 404 });
 }
 
@@ -539,6 +588,18 @@ export async function handleAdminMembersRoute(request, env, adminMember) {
         .bind(rut)
         .run();
       await env.DB.prepare("DELETE FROM sessions WHERE rut = ?").bind(rut).run();
+    }
+
+    if (typeof body?.fullName === "string" || (typeof body?.firstName === "string" && typeof body?.lastName === "string")) {
+      const nextName = normalizeFullName(body?.fullName, body?.firstName, body?.lastName);
+      if (!isValidFullName(nextName)) {
+        return Response.json({ error: "Ingresa nombre y apellido válidos." }, { status: 400 });
+      }
+      await env.DB.prepare(
+        "UPDATE members SET full_name = ?, updated_at = datetime('now') WHERE rut = ?"
+      )
+        .bind(nextName, rut)
+        .run();
     }
 
     return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });

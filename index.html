@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#092c67" />
     <meta
       name="description"
-      content="Sitio institucional del Sindicato Nacional N°1 Goodyear Chile."
+      content="Sitio oficial del Sindicato Nacional N°1 Goodyear Chile. Beneficios, asesoría legal, convenios, directiva y portal exclusivo para socios."
     />
     <title>Sindicato Nacional N°1 Goodyear Chile</title>
     <link rel="icon" type="image/png" href="img/logo-sindicato.png" />
@@ -19,30 +19,34 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="#inicio" aria-label="Ir al inicio">
-        <span class="brand-logo-wrap">
-          <img class="brand-logo" src="img/logo-sindicato.png" alt="Logo Sindicato Nacional N°1 Goodyear Chile" />
-        </span>
-        <span class="brand-copy">
-          <strong>SINDICATO NACIONAL N°1</strong>
-          <small>GOODYEAR CHILE · MAIPÚ</small>
-        </span>
-      </a>
-      <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
-      <nav class="nav" aria-label="Navegación principal">
-        <a href="#nosotros">Nosotros</a>
-        <a href="#directiva">Directiva</a>
-        <a href="#beneficios">Beneficios</a>
-        <a href="#contacto">Contacto</a>
-        <button class="nav-login" type="button" data-open-login>
-          Acceso socios
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M13 7l5 5-5 5"/></svg>
+    <a class="skip-link" href="#inicio">Saltar al contenido principal</a>
+
+    <div class="topbar-shell" id="topbar-shell">
+      <header class="topbar">
+        <a class="brand" href="#inicio" aria-label="Ir al inicio">
+          <span class="brand-logo-wrap">
+            <img class="brand-logo" src="img/logo-sindicato.png" alt="Logo Sindicato Nacional N°1 Goodyear Chile" />
+          </span>
+          <span class="brand-copy">
+            <strong>SINDICATO NACIONAL N°1</strong>
+            <small>GOODYEAR CHILE · MAIPÚ</small>
+          </span>
+        </a>
+        <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">
+          <span></span><span></span><span></span>
         </button>
-      </nav>
-    </header>
+        <nav class="nav" id="main-nav" aria-label="Navegación principal">
+          <a href="#nosotros">Nosotros</a>
+          <a href="#beneficios">Beneficios</a>
+          <a href="#directiva">Directiva</a>
+          <a href="#contacto">Contacto</a>
+          <button class="nav-login" type="button" data-open-login>
+            Acceso socios
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M13 7l5 5-5 5"/></svg>
+          </button>
+        </nav>
+      </header>
+    </div>
 
     <main>
       <section class="hero" id="inicio">
@@ -69,8 +73,8 @@
           </div>
           <div class="hero-card-body">
             <div>
-              <strong>Rol de turnos</strong>
-              <span>Consulta exclusiva</span>
+              <strong>Portal de socios</strong>
+              <span>Turnos, contrato e IA</span>
             </div>
             <button type="button" data-open-login aria-label="Ingresar al portal">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M13 7l5 5-5 5"/></svg>
@@ -124,7 +128,7 @@
             </div>
             <h3>Asesoría legal integral</h3>
             <p>Apoyo jurídico profesional para socios y sus familias en materias Laboral, Familia, Civil y Penal.</p>
-            <button type="button" data-open-login>Consultar en portal <span>→</span></button>
+            <button type="button" data-open-login>Ver detalle en portal <span>→</span></button>
           </article>
           <article class="service-card">
             <span class="service-number">02</span>
@@ -165,7 +169,7 @@
             <a class="text-link" href="#contacto">Ver canales oficiales <span>→</span></a>
           </div>
           <div class="directiva-mark" aria-hidden="true">
-            <img src="img/logo-sindicato.png" alt="" />
+            <img src="img/logo-sindicato.png" alt="" loading="lazy" />
           </div>
         </div>
       </section>
@@ -190,14 +194,14 @@
 
     <footer>
       <div class="footer-brand">
-        <img class="footer-logo" src="img/logo-sindicato.png" alt="Logo Sindicato Nacional N°1" />
+        <img class="footer-logo" src="img/logo-sindicato.png" alt="Logo Sindicato Nacional N°1" loading="lazy" />
         <div><strong>Sindicato Nacional N°1</strong><small>Goodyear Chile · Maipú</small></div>
       </div>
       <p>Juntos defendemos trabajo y futuro.</p>
       <small>© 2026 Sindicato Nacional N°1 Goodyear Chile</small>
     </footer>
 
-    <dialog class="login-modal" id="login-modal">
+    <dialog class="login-modal" id="login-modal" aria-labelledby="auth-title">
       <button class="modal-close" type="button" aria-label="Cerrar">×</button>
       <div class="login-layout">
         <aside class="login-aside">
@@ -214,8 +218,8 @@
             <p id="auth-desc">Ingresa con tu RUT de socio habilitado y tu contraseña.</p>
           </div>
           <div class="auth-tabs" role="tablist" aria-label="Tipo de acceso">
-            <button type="button" class="active" data-auth-mode="login">Iniciar sesión</button>
-            <button type="button" data-auth-mode="activate">Primera vez</button>
+            <button type="button" class="active" data-auth-mode="login" role="tab" aria-selected="true">Iniciar sesión</button>
+            <button type="button" data-auth-mode="activate" role="tab" aria-selected="false">Primera vez</button>
           </div>
           <label>
             RUT de socio
@@ -248,33 +252,40 @@
       </div>
     </dialog>
 
-    <dialog class="portal-modal" id="portal-modal">
+    <dialog class="portal-modal" id="portal-modal" aria-label="Portal de socios">
       <button class="portal-close" type="button" aria-label="Cerrar portal">×</button>
       <header class="portal-header">
-        <div class="portal-brand"><img class="portal-logo" src="img/logo-sindicato.png" alt="Sindicato N°1" /><strong id="portal-member-name">Portal de socios</strong></div>
+        <div class="portal-brand">
+          <img class="portal-logo" src="img/logo-sindicato.png" alt="Sindicato N°1" />
+          <strong id="portal-member-name">Portal de socios</strong>
+        </div>
         <button type="button" id="logout">Cerrar sesión</button>
       </header>
       <main class="portal-main">
-        <aside class="portal-nav">
+        <aside class="portal-nav" aria-label="Secciones del portal">
           <button class="active" data-section="turnos">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
-            Rol de turnos
+            <span>Rol de turnos</span>
           </button>
           <button data-section="beneficios">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v7H4v-7M2 8h20v4H2zM12 8v11"/></svg>
-            Beneficios
+            <span>Beneficios</span>
           </button>
           <button data-section="comunicados">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4V4Z"/></svg>
-            Comunicados
+            <span>Comunicados</span>
           </button>
           <button data-section="contactos">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-            Contactos
+            <span>Contactos</span>
+          </button>
+          <button data-section="cuenta">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <span>Mi cuenta</span>
           </button>
           <button data-section="admin" id="portal-admin-tab" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4Z"/><path d="M9 12l2 2 4-4"/></svg>
-            Socios (Admin)
+            <span>Socios (Admin)</span>
           </button>
         </aside>
         <section class="portal-content" id="portal-content"></section>
@@ -295,6 +306,9 @@
             </div>
           </div>
           <div class="ai-drawer-actions">
+            <button type="button" id="ai-drawer-expand" title="Ampliar o reducir ventana" aria-label="Ampliar ventana">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            </button>
             <button type="button" id="chat-clear" title="Nueva consulta" aria-label="Nueva consulta">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
             </button>
@@ -302,31 +316,20 @@
           </div>
         </header>
 
-        <div class="ai-locked-view" id="ai-locked-view">
-          <div class="ai-locked-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-          </div>
-          <h3>Asistente exclusivo para socios</h3>
-          <p>
-            Inicia sesión con tu RUT para consultar sobre el contrato colectivo, bonos, asesoría legal, convenios, rol de turnos y directiva.
-          </p>
-          <button type="button" class="ai-locked-btn" id="ai-open-login">Ingresar con mi RUT</button>
-        </div>
-
-        <div class="ai-chat-body" id="ai-chat-body" hidden>
+        <div class="ai-chat-body" id="ai-chat-body">
           <div class="chat-categories" id="chat-categories" role="tablist" aria-label="Filtrar por tema">
-            <button type="button" class="active" data-category="all">Todo</button>
-            <button type="button" data-category="contrato">Contrato</button>
-            <button type="button" data-category="beneficios">Beneficios</button>
-            <button type="button" data-category="turnos">Turnos</button>
-            <button type="button" data-category="directiva">Directiva</button>
-            <button type="button" data-category="comunicados">Comunicados</button>
-            <button type="button" data-category="estatutos">Estatutos</button>
+            <button type="button" class="active" data-category="all" role="tab" aria-selected="true">Todo</button>
+            <button type="button" data-category="contrato" role="tab" aria-selected="false">Contrato</button>
+            <button type="button" data-category="beneficios" role="tab" aria-selected="false">Beneficios</button>
+            <button type="button" data-category="turnos" role="tab" aria-selected="false">Turnos</button>
+            <button type="button" data-category="directiva" role="tab" aria-selected="false">Directiva</button>
+            <button type="button" data-category="comunicados" role="tab" aria-selected="false">Comunicados</button>
+            <button type="button" data-category="estatutos" role="tab" aria-selected="false">Estatutos</button>
           </div>
           <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
           <div class="ai-quick-chips" id="ai-quick-chips" aria-label="Consultas sugeridas">
             <button type="button" data-question="¿Qué becas escolares y bono de vacaciones establece el contrato colectivo?">Becas y vacaciones</button>
-            <button type="button" data-question="¿Quién preside la directiva y cuál es el teléfono y horario de atención?">Directiva y teléfono</button>
+            <button type="button" data-question="¿Cuánto es el aguinaldo de Fiestas Patrias y Navidad?">Aguinaldos</button>
             <button type="button" data-question="¿Qué áreas cubre la asesoría legal para socios y familias?">Asesoría legal</button>
             <button type="button" data-question="¿Qué convenios y descuentos tienen (farmacias, Servitruck, funeraria)?">Convenios</button>
           </div>

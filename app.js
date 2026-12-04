@@ -1,3 +1,6 @@
+const topbarShell = document.querySelector("#topbar-shell");
+const mainNav = document.querySelector("#main-nav");
+const menuToggle = document.querySelector(".menu-toggle");
 const loginModal = document.querySelector("#login-modal");
 const portalModal = document.querySelector("#portal-modal");
 const loginForm = document.querySelector("#login-form");
@@ -21,12 +24,10 @@ const navLoginBtn = document.querySelector(".nav-login");
 const aiWidgetRoot = document.querySelector("#ai-widget-root");
 const aiDrawer = document.querySelector("#ai-drawer");
 const aiDrawerAvatar = document.querySelector("#ai-drawer-avatar");
+const aiDrawerExpand = document.querySelector("#ai-drawer-expand");
 const aiFab = document.querySelector("#ai-fab");
 const aiFabDot = document.querySelector("#ai-fab-dot");
 const aiDrawerClose = document.querySelector("#ai-drawer-close");
-const aiLockedView = document.querySelector("#ai-locked-view");
-const aiChatBody = document.querySelector("#ai-chat-body");
-const aiOpenLoginBtn = document.querySelector("#ai-open-login");
 const aiStatusEl = document.querySelector("#ai-status");
 const chatClearBtn = document.querySelector("#chat-clear");
 const chatCategoriesEl = document.querySelector("#chat-categories");
@@ -37,7 +38,6 @@ const chatInput = document.querySelector("#chat-input");
 
 let authMode = "login";
 let currentMember = null;
-let openDrawerAfterLogin = false;
 let chatBusy = false;
 
 const chatSession = {
@@ -65,10 +65,75 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
+function closeMobileNav() {
+  mainNav.classList.remove("open");
+  menuToggle.classList.remove("open");
+  menuToggle.setAttribute("aria-expanded", "false");
+}
+
+// Sticky topbar shadow + active section scroll-spy
+window.addEventListener(
+  "scroll",
+  () => {
+    topbarShell?.classList.toggle("scrolled", window.scrollY > 12);
+  },
+  { passive: true }
+);
+
+const navLinks = [...document.querySelectorAll(".nav a[href^='#']")];
+const observedSections = navLinks
+  .map((link) => document.querySelector(link.getAttribute("href")))
+  .filter(Boolean);
+
+if ("IntersectionObserver" in window && observedSections.length) {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = `#${entry.target.id}`;
+        navLinks.forEach((link) => {
+          link.classList.toggle("active", link.getAttribute("href") === id);
+        });
+      });
+    },
+    { rootMargin: "-30% 0px -55% 0px", threshold: 0.05 }
+  );
+  observedSections.forEach((sec) => observer.observe(sec));
+}
+
+menuToggle.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const isOpen = mainNav.classList.toggle("open");
+  menuToggle.classList.toggle("open", isOpen);
+  menuToggle.setAttribute("aria-expanded", String(isOpen));
+});
+
+navLinks.forEach((link) => link.addEventListener("click", closeMobileNav));
+
+document.addEventListener("click", (event) => {
+  if (mainNav.classList.contains("open") && !mainNav.contains(event.target) && !menuToggle.contains(event.target)) {
+    closeMobileNav();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (mainNav.classList.contains("open")) {
+    closeMobileNav();
+    return;
+  }
+  if (!aiDrawer.hidden) {
+    event.preventDefault();
+    setDrawerOpen(false);
+  }
+});
+
 function setAuthMode(mode) {
   authMode = mode === "activate" ? "activate" : "login";
   document.querySelectorAll("[data-auth-mode]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.authMode === authMode);
+    const active = btn.dataset.authMode === authMode;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
   });
   const isActivate = authMode === "activate";
   employeeCodeWrap.hidden = !isActivate;
@@ -111,8 +176,6 @@ function setDrawerOpen(open) {
 function syncAssistantAuthState() {
   const loggedIn = Boolean(currentMember);
   aiWidgetRoot.hidden = !loggedIn;
-  aiLockedView.hidden = loggedIn;
-  aiChatBody.hidden = !loggedIn;
   aiFabDot.hidden = !loggedIn;
   chatClearBtn.hidden = !loggedIn;
 
@@ -183,7 +246,7 @@ rutInput.addEventListener("blur", () => {
 
 document.querySelectorAll("[data-open-login]").forEach((button) => {
   button.addEventListener("click", async () => {
-    openDrawerAfterLogin = false;
+    closeMobileNav();
     if (currentMember) {
       openPortalForMember(currentMember);
       return;
@@ -198,37 +261,16 @@ document.querySelectorAll("[data-open-login]").forEach((button) => {
   });
 });
 
-aiOpenLoginBtn.addEventListener("click", () => {
-  openDrawerAfterLogin = true;
-  setDrawerOpen(false);
-  setAuthMode("login");
-  loginModal.showModal();
-});
-
-aiFab.addEventListener("click", () => {
-  setDrawerOpen(aiDrawer.hidden);
-});
-
-aiDrawerClose.addEventListener("click", () => {
-  setDrawerOpen(false);
+aiFab.addEventListener("click", () => setDrawerOpen(aiDrawer.hidden));
+aiDrawerClose.addEventListener("click", () => setDrawerOpen(false));
+aiDrawerExpand?.addEventListener("click", () => {
+  const expanded = aiDrawer.classList.toggle("expanded");
+  aiDrawerExpand.setAttribute("aria-label", expanded ? "Reducir ventana" : "Ampliar ventana");
 });
 
 document.querySelector(".modal-close").addEventListener("click", () => loginModal.close());
 document.querySelector(".portal-close").addEventListener("click", () => portalModal.close());
 portalModal.addEventListener("close", () => syncWidgetMount());
-
-document.querySelector(".menu-toggle").addEventListener("click", (event) => {
-  const nav = document.querySelector(".nav");
-  const isOpen = nav.classList.toggle("open");
-  event.currentTarget.setAttribute("aria-expanded", String(isOpen));
-});
-
-document.querySelectorAll(".nav a").forEach((link) => {
-  link.addEventListener("click", () => {
-    document.querySelector(".nav").classList.remove("open");
-    document.querySelector(".menu-toggle").setAttribute("aria-expanded", "false");
-  });
-});
 
 document.querySelector(".password-toggle").addEventListener("click", (event) => {
   const show = passwordInput.type === "password";
@@ -276,16 +318,7 @@ loginForm.addEventListener("submit", async (event) => {
 
     passwordInput.value = "";
     confirmPasswordInput.value = "";
-    applyAuthenticatedMember(result.member);
-    loginModal.close();
-
-    if (openDrawerAfterLogin) {
-      openDrawerAfterLogin = false;
-      syncWidgetMount();
-      setDrawerOpen(true);
-    } else {
-      openPortalForMember(result.member, "turnos");
-    }
+    openPortalForMember(result.member, "turnos");
   } catch {
     formError.textContent = "No hay conexión con el servidor del portal. Intenta nuevamente.";
   } finally {
@@ -316,14 +349,15 @@ const portalTemplates = {
     <div class="turnos-card">
       <div class="turnos-toolbar">
         <strong>Rol de turnos 2027 (Sistema 6x2)</strong>
-        <button type="button" onclick="window.open('assets/rol-turnos-2027.pdf','_blank')">Abrir / descargar PDF</button>
+        <a class="turnos-download-btn" href="assets/rol-turnos-2027.pdf" target="_blank" rel="noopener">Abrir / descargar PDF ↗</a>
       </div>
       <iframe
         title="Rol de turnos 2027"
         src="assets/rol-turnos-2027.pdf#view=FitH"
-        style="width:100%;height:420px;border:0;background:#edf1f5"
+        class="turnos-iframe"
       ></iframe>
     </div>
+    <p class="portal-ai-hint">Si estás desde celular y prefieres verlo a pantalla completa, usa <strong>Abrir / descargar PDF ↗</strong>.</p>
   `,
   beneficios: `
     <h2>Beneficios y convenios</h2>
@@ -392,8 +426,8 @@ const portalTemplates = {
         <a href="https://wa.me/56985294170" target="_blank" rel="noopener">WhatsApp +56 9 8529 4170 ↗</a>
       </article>
       <article class="resource-card">
-        <h3>Correo de la directiva</h3>
-        <p>Canal de correo oficial publicado en sindicatogoodyear.com para consultas y gestiones de socios.</p>
+        <h3>Correo oficial del sindicato</h3>
+        <p>Canal de correo electrónico oficial para consultas, solicitudes y documentación de socios.</p>
         <a href="mailto:sindicatogy@gmail.com">sindicatogy@gmail.com →</a>
       </article>
       <article class="resource-card">
@@ -406,6 +440,36 @@ const portalTemplates = {
         <p>Información general, convenios, actividades deportivas, familiares y charlas del sindicato.</p>
         <a href="https://sindicatogoodyear.com/" target="_blank" rel="noopener">Ir a sindicatogoodyear.com ↗</a>
       </article>
+    </div>
+  `,
+  cuenta: `
+    <h2>Mi cuenta</h2>
+    <p class="portal-subtitle">Datos de tu perfil acreditado y cambio de contraseña</p>
+    <div class="admin-grid">
+      <div class="admin-card">
+        <h3>Perfil de socio</h3>
+        <p class="account-meta"><strong>Nombre:</strong> <span id="account-name">—</span></p>
+        <p class="account-meta"><strong>RUT:</strong> <code id="account-rut">—</code></p>
+        <p class="account-meta"><strong>Rol:</strong> <span id="account-role">—</span></p>
+        <p class="admin-hint">Si necesitas corregir tus datos de registro, comunícate con la directiva al +56 9 8529 4170.</p>
+      </div>
+      <form class="admin-card" id="change-password-form">
+        <h3>Cambiar contraseña</h3>
+        <label>
+          Contraseña actual
+          <input id="cp-current" type="password" autocomplete="current-password" required />
+        </label>
+        <label>
+          Nueva contraseña (mínimo 6 caracteres)
+          <input id="cp-new" type="password" autocomplete="new-password" minlength="6" required />
+        </label>
+        <label>
+          Confirmar nueva contraseña
+          <input id="cp-confirm" type="password" autocomplete="new-password" minlength="6" required />
+        </label>
+        <p class="admin-feedback" id="cp-feedback" role="status"></p>
+        <button type="submit" class="admin-primary-btn">Actualizar contraseña</button>
+      </form>
     </div>
   `,
   admin: `
@@ -448,6 +512,10 @@ const portalTemplates = {
         <button type="submit" class="admin-primary-btn">Importar socios</button>
       </form>
     </div>
+    <div class="admin-toolbar">
+      <input id="admin-search" type="search" placeholder="Buscar socio por nombre, RUT o código GY..." aria-label="Buscar socio" />
+      <span class="admin-stats" id="admin-stats"></span>
+    </div>
     <p class="admin-feedback" id="admin-feedback" role="status"></p>
     <div class="admin-table-wrap">
       <table class="admin-table">
@@ -478,6 +546,7 @@ function renderPortal(section) {
         : "turnos";
 
   portalContent.innerHTML = portalTemplates[target];
+  portalContent.scrollTop = 0;
   document.querySelectorAll(".portal-nav button").forEach((button) => {
     button.classList.toggle("active", button.dataset.section === target);
   });
@@ -486,7 +555,9 @@ function renderPortal(section) {
     button.addEventListener("click", () => renderPortal(button.dataset.gotoSection));
   });
 
-  if (target === "admin") {
+  if (target === "cuenta") {
+    setupAccountPanel();
+  } else if (target === "admin") {
     setupAdminPanel();
   }
 }
@@ -494,6 +565,37 @@ function renderPortal(section) {
 document.querySelectorAll(".portal-nav button").forEach((button) => {
   button.addEventListener("click", () => renderPortal(button.dataset.section));
 });
+
+function setupAccountPanel() {
+  if (currentMember) {
+    document.querySelector("#account-name").textContent = currentMember.fullName;
+    document.querySelector("#account-rut").textContent = formatRutDisplay(currentMember.rut);
+    document.querySelector("#account-role").textContent =
+      currentMember.role === "admin" ? "Directiva (Administrador)" : "Socio acreditado";
+  }
+  const form = document.querySelector("#change-password-form");
+  const feedback = document.querySelector("#cp-feedback");
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const currentPassword = document.querySelector("#cp-current").value;
+    const newPassword = document.querySelector("#cp-new").value;
+    const confirmPassword = document.querySelector("#cp-confirm").value;
+    feedback.textContent = "Actualizando contraseña...";
+    try {
+      const response = await fetch("api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo cambiar la contraseña.");
+      form.reset();
+      feedback.textContent = "Contraseña actualizada correctamente.";
+    } catch (error) {
+      feedback.textContent = error.message;
+    }
+  });
+}
 
 function formatAssistantHtml(text) {
   const escaped = escapeHtml(text);
@@ -595,6 +697,44 @@ function buildSourceElements(container, result) {
   }
 }
 
+function attachMessageTools(container, entry, isLast) {
+  if (entry.role !== "assistant" || entry.isWelcome) return;
+
+  const tools = document.createElement("div");
+  tools.className = "msg-tools";
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "msg-copy-btn";
+  copyBtn.textContent = "Copiar respuesta";
+  copyBtn.addEventListener("click", async () => {
+    try {
+      const plain = entry.text.replace(/\*\*/g, "").replace(/\[ref\s*\d+\]/gi, "").trim();
+      await navigator.clipboard.writeText(plain);
+      copyBtn.textContent = "Copiado ✓";
+      setTimeout(() => {
+        copyBtn.textContent = "Copiar respuesta";
+      }, 1800);
+    } catch {
+      copyBtn.textContent = "No disponible";
+    }
+  });
+  tools.appendChild(copyBtn);
+  container.appendChild(tools);
+
+  if (isLast && Array.isArray(entry.followups) && entry.followups.length) {
+    const followWrap = document.createElement("div");
+    followWrap.className = "chat-followups";
+    entry.followups.forEach((q) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.textContent = q;
+      chip.addEventListener("click", () => submitQuestion(q));
+      followWrap.appendChild(chip);
+    });
+    chatMessagesEl.appendChild(followWrap);
+  }
+}
+
 async function loadKnowledgeSummary() {
   if (!currentMember) return;
   try {
@@ -608,7 +748,7 @@ async function loadKnowledgeSummary() {
   }
 }
 
-function appendMessageElement(entry) {
+function appendMessageElement(entry, isLast = false) {
   const el = document.createElement("div");
   el.className = `chat-message ${entry.role}`;
   if (entry.role === "user") {
@@ -620,6 +760,7 @@ function appendMessageElement(entry) {
     }
   }
   chatMessagesEl.appendChild(el);
+  attachMessageTools(el, entry, isLast);
   return el;
 }
 
@@ -629,17 +770,22 @@ function renderStoredMessages() {
     const greetingName = currentMember ? ` ${currentMember.fullName.split(" ")[0]}` : "";
     chatSession.messages.push({
       role: "assistant",
+      isWelcome: true,
       text: `Hola${greetingName}. Soy el **Asistente IA del Sindicato N°1 Goodyear Chile**.\n\nPregúntame sobre el **contrato colectivo, becas, bonos, asesoría legal, convenios, rol de turnos, directiva o estatutos**.`
     });
   }
-  chatSession.messages.forEach(appendMessageElement);
+  chatSession.messages.forEach((entry, idx) =>
+    appendMessageElement(entry, idx === chatSession.messages.length - 1)
+  );
   chatQuickChipsEl.hidden = chatSession.messages.length > 1;
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 }
 
 function syncCategoryButtons() {
   chatCategoriesEl?.querySelectorAll("button").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.category === chatSession.category);
+    const active = btn.dataset.category === chatSession.category;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
   });
 }
 
@@ -652,6 +798,8 @@ async function submitQuestion(question) {
   chatForm.querySelector("button").disabled = true;
 
   if (!chatSession.messages.length) renderStoredMessages();
+  chatMessagesEl.querySelectorAll(".chat-followups").forEach((el) => el.remove());
+
   const userEntry = { role: "user", text: question };
   chatSession.messages.push(userEntry);
   appendMessageElement(userEntry);
@@ -659,7 +807,8 @@ async function submitQuestion(question) {
 
   const thinking = document.createElement("div");
   thinking.className = "chat-message assistant typing";
-  thinking.innerHTML = "<span></span><span></span><span></span>";
+  thinking.innerHTML =
+    '<span class="typing-dots"><i></i><i></i><i></i></span><small>Consultando documentos...</small>';
   chatMessagesEl.appendChild(thinking);
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 
@@ -677,23 +826,24 @@ async function submitQuestion(question) {
     if (response.status === 401) {
       applyAuthenticatedMember(null);
       thinking.remove();
-      setDrawerOpen(true);
       return;
     }
     if (!response.ok) {
-      throw new Error(result.error || "No pude consultar Workers AI en este momento.");
+      throw new Error(result.error || "No pude consultar la base de conocimiento en este momento.");
     }
 
     const assistantEntry = {
       role: "assistant",
       text: result.answer,
       sources: result.sources || [],
-      pages: result.pages || []
+      pages: result.pages || [],
+      followups: result.followups || []
     };
     chatSession.messages.push(assistantEntry);
     thinking.className = "chat-message assistant";
     thinking.innerHTML = formatAssistantHtml(assistantEntry.text);
     buildSourceElements(thinking, assistantEntry);
+    attachMessageTools(thinking, assistantEntry, true);
 
     chatSession.history.push({ question, answer: result.answer.slice(0, 2000) });
     chatMessagesEl.scrollTo({
@@ -750,53 +900,88 @@ chatQuickChipsEl?.querySelectorAll("[data-question]").forEach((button) => {
 function setupAdminPanel() {
   const addForm = document.querySelector("#admin-add-form");
   const bulkForm = document.querySelector("#admin-bulk-form");
+  const searchInput = document.querySelector("#admin-search");
+  const statsEl = document.querySelector("#admin-stats");
   const feedback = document.querySelector("#admin-feedback");
   const tbody = document.querySelector("#admin-members-body");
+  let allMembers = [];
+
+  function renderMembersTable() {
+    const query = (searchInput?.value || "").trim().toLowerCase();
+    const filtered = query
+      ? allMembers.filter((m) =>
+          `${m.fullName} ${m.rut} ${formatRutDisplay(m.rut)} ${m.employeeCode}`
+            .toLowerCase()
+            .includes(query)
+        )
+      : allMembers;
+
+    const activeCount = allMembers.filter((m) => m.active).length;
+    const activatedCount = allMembers.filter((m) => m.activated).length;
+    if (statsEl) {
+      statsEl.textContent = `${allMembers.length} socios · ${activeCount} activos · ${activatedCount} activados`;
+    }
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="6">No se encontraron socios con ese filtro.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = "";
+    filtered.forEach((m) => {
+      const tr = document.createElement("tr");
+      const roleBadge = m.role === "admin" ? ' <span class="badge-admin">Admin</span>' : "";
+      const statusBadge = m.active
+        ? '<span class="badge-ok">Activo</span>'
+        : '<span class="badge-off">Bloqueado</span>';
+      const keyBadge = m.activated
+        ? '<span class="badge-ok">Activada</span>'
+        : '<span class="badge-warn">Pendiente</span>';
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(m.fullName)}</strong>${roleBadge}</td>
+        <td><code>${escapeHtml(formatRutDisplay(m.rut))}</code></td>
+        <td><code>${escapeHtml(m.employeeCode || "—")}</code></td>
+        <td>${statusBadge}</td>
+        <td>${keyBadge}</td>
+        <td class="admin-actions"></td>
+      `;
+      const actionsCell = tr.querySelector(".admin-actions");
+
+      const editNameBtn = document.createElement("button");
+      editNameBtn.type = "button";
+      editNameBtn.textContent = "Editar nombre";
+      editNameBtn.addEventListener("click", () => {
+        const nextName = window.prompt("Nuevo nombre y apellido:", m.fullName);
+        if (nextName && nextName.trim() !== m.fullName) {
+          updateMember({ rut: m.rut, fullName: nextName.trim() });
+        }
+      });
+      actionsCell.appendChild(editNameBtn);
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.textContent = m.active ? "Bloquear" : "Activar";
+      toggleBtn.addEventListener("click", () => updateMember({ rut: m.rut, active: !m.active }));
+      actionsCell.appendChild(toggleBtn);
+
+      if (m.activated) {
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.textContent = "Resetear clave";
+        resetBtn.addEventListener("click", () => updateMember({ rut: m.rut, resetPassword: true }));
+        actionsCell.appendChild(resetBtn);
+      }
+      tbody.appendChild(tr);
+    });
+  }
 
   async function refreshMembers() {
     try {
       const response = await fetch("api/admin/members");
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo cargar la lista.");
-      const members = data.members || [];
-      if (!members.length) {
-        tbody.innerHTML = '<tr><td colspan="6">No hay socios cargados todavía.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = "";
-      members.forEach((m) => {
-        const tr = document.createElement("tr");
-        const roleBadge = m.role === "admin" ? ' <span class="badge-admin">Admin</span>' : "";
-        const statusBadge = m.active
-          ? '<span class="badge-ok">Activo</span>'
-          : '<span class="badge-off">Bloqueado</span>';
-        const keyBadge = m.activated
-          ? '<span class="badge-ok">Activada</span>'
-          : '<span class="badge-warn">Pendiente</span>';
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(m.fullName)}</strong>${roleBadge}</td>
-          <td><code>${escapeHtml(formatRutDisplay(m.rut))}</code></td>
-          <td><code>${escapeHtml(m.employeeCode || "—")}</code></td>
-          <td>${statusBadge}</td>
-          <td>${keyBadge}</td>
-          <td class="admin-actions"></td>
-        `;
-        const actionsCell = tr.querySelector(".admin-actions");
-        const toggleBtn = document.createElement("button");
-        toggleBtn.type = "button";
-        toggleBtn.textContent = m.active ? "Bloquear" : "Activar";
-        toggleBtn.addEventListener("click", () => updateMember({ rut: m.rut, active: !m.active }));
-        actionsCell.appendChild(toggleBtn);
-
-        if (m.activated) {
-          const resetBtn = document.createElement("button");
-          resetBtn.type = "button";
-          resetBtn.textContent = "Resetear clave";
-          resetBtn.addEventListener("click", () => updateMember({ rut: m.rut, resetPassword: true }));
-          actionsCell.appendChild(resetBtn);
-        }
-        tbody.appendChild(tr);
-      });
+      allMembers = data.members || [];
+      renderMembersTable();
     } catch (error) {
       tbody.innerHTML = `<tr><td colspan="6">${escapeHtml(error.message)}</td></tr>`;
     }
@@ -812,14 +997,21 @@ function setupAdminPanel() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo actualizar.");
+      if (payload.fullName && currentMember && payload.rut === currentMember.rut) {
+        applyAuthenticatedMember({ ...currentMember, fullName: payload.fullName });
+      }
       feedback.textContent = payload.resetPassword
         ? "Clave reseteada. El socio podrá crear una nueva en 'Primera vez'."
-        : "Estado del socio actualizado.";
+        : payload.fullName
+          ? "Nombre actualizado correctamente."
+          : "Estado del socio actualizado.";
       refreshMembers();
     } catch (error) {
       feedback.textContent = error.message;
     }
   }
+
+  searchInput?.addEventListener("input", renderMembersTable);
 
   addForm?.addEventListener("submit", async (event) => {
     event.preventDefault();

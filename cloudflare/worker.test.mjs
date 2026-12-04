@@ -116,6 +116,7 @@ test("genera respuesta multi-documento con citas [ref N] verificadas", async () 
   assert.deepEqual(result.pages, [12]);
   assert.equal(result.sources.length, 1);
   assert.equal(result.sources[0].href, "assets/contrato.pdf#page=12");
+  assert.ok(Array.isArray(result.followups) && result.followups.length >= 1);
 });
 
 test("rechaza referencias [ref N] inexistentes en modo multi-documento", async () => {
@@ -352,6 +353,9 @@ function createMockD1() {
               } else if (sql.includes("SET active = ?")) {
                 const m = members.get(params[1]);
                 if (m) m.active = params[0];
+              } else if (sql.includes("SET full_name = ?")) {
+                const m = members.get(params[1]);
+                if (m) m.full_name = params[0];
               }
               return { success: true };
             }
@@ -610,4 +614,48 @@ test("lee índice de conocimiento y PDFs desde D1 cuando no hay R2 configurado",
   assert.equal(pRes.status, 200);
   assert.equal(pRes.headers.get("Content-Type"), "application/pdf");
   assert.equal(await pRes.text(), "%PDF-1.4-TEST");
+
+  // Cambio de contraseña autenticado + edición de nombre en admin + headers de seguridad
+  const cpWrong = await worker.fetch(
+    new Request("https://example.test/api/auth/change-password", {
+      method: "POST",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        currentPassword: "incorrecta",
+        newPassword: "nuevaClave2026",
+        confirmPassword: "nuevaClave2026"
+      })
+    }),
+    env
+  );
+  assert.equal(cpWrong.status, 401);
+
+  const cpOk = await worker.fetch(
+    new Request("https://example.test/api/auth/change-password", {
+      method: "POST",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        currentPassword: "miClave2026",
+        newPassword: "nuevaClave2026",
+        confirmPassword: "nuevaClave2026"
+      })
+    }),
+    env
+  );
+  assert.equal(cpOk.status, 200);
+
+  const renameRes = await worker.fetch(
+    new Request("https://example.test/api/admin/members", {
+      method: "PATCH",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ rut: "11.111.111-1", fullName: "Juan Pérez" })
+    }),
+    env
+  );
+  assert.equal(renameRes.status, 200);
+  assert.equal(DB.members.get("11111111-1").full_name, "Juan Pérez");
+
+  const homeRes = await worker.fetch(new Request("https://example.test/"), env);
+  assert.equal(homeRes.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(homeRes.headers.get("X-Frame-Options"), "SAMEORIGIN");
 });
