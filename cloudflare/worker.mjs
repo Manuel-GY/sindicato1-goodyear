@@ -419,18 +419,59 @@ function formatSource(chunk, ref) {
   };
 }
 
+function decodeBase64Chunks(chunks) {
+  const arrays = chunks.map((b64) => {
+    const binary = atob(b64);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      out[i] = binary.charCodeAt(i);
+    }
+    return out;
+  });
+  const total = arrays.reduce((sum, arr) => sum + arr.length, 0);
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const arr of arrays) {
+    merged.set(arr, offset);
+    offset += arr.length;
+  }
+  return merged;
+}
+
+async function loadDocumentFromD1(db, key) {
+  if (!db) return null;
+  const meta = await db
+    .prepare("SELECT doc_key, content_type, byte_length FROM documents WHERE doc_key = ?")
+    .bind(key)
+    .first();
+  if (!meta) return null;
+  const rows = await db
+    .prepare("SELECT data_base64 FROM document_chunks WHERE doc_key = ? ORDER BY chunk_index ASC")
+    .bind(key)
+    .all();
+  const base64List = (rows.results || []).map((row) => row.data_base64);
+  if (!base64List.length) return null;
+  return {
+    contentType: meta.content_type,
+    bytes: decodeBase64Chunks(base64List)
+  };
+}
+
 async function loadKnowledgeFromEnv(env) {
-  if (!env.DOCUMENTS || typeof env.DOCUMENTS.get !== "function") {
-    throw new Error("Knowledge store unavailable");
+  if (env.DOCUMENTS && typeof env.DOCUMENTS.get === "function") {
+    const multiDoc = await env.DOCUMENTS.get("knowledge-index.json");
+    if (multiDoc) return multiDoc.json();
+    const legacyContract = await env.DOCUMENTS.get("contrato-texto.json");
+    if (legacyContract) return legacyContract.json();
   }
-  const multiDoc = await env.DOCUMENTS.get("knowledge-index.json");
-  if (multiDoc) {
-    return multiDoc.json();
+
+  if (env.DB) {
+    const doc = await loadDocumentFromD1(env.DB, "knowledge-index.json");
+    if (doc) {
+      return JSON.parse(new TextDecoder().decode(doc.bytes));
+    }
   }
-  const legacyContract = await env.DOCUMENTS.get("contrato-texto.json");
-  if (legacyContract) {
-    return legacyContract.json();
-  }
+
   throw new Error("Knowledge index unavailable");
 }
 
@@ -572,26 +613,46 @@ export default {
         return new Response("Método no permitido", { status: 405 });
       }
 
+      const key = decodeURIComponent(path.replace(/^\/(assets|api\/documents)\//, ""));
+      if (!key || key.includes("..") || key.includes("\\")) {
+        return new Response("Documento inválido", { status: 400 });
+      }
+
       if (env.DOCUMENTS && typeof env.DOCUMENTS.get === "function") {
-        const key = decodeURIComponent(path.replace(/^\/(assets|api\/documents)\//, ""));
-        if (!key || key.includes("..") || key.includes("\\")) {
-          return new Response("Documento inválido", { status: 400 });
-        }
         const object = await env.DOCUMENTS.get(key);
-        if (!object) return new Response("Documento no encontrado", { status: 404 });
-        const headers = new Headers({ "Cache-Control": "private, no-store" });
-        if (typeof object.writeHttpMetadata === "function") {
-          object.writeHttpMetadata(headers);
+        if (object) {
+          const headers = new Headers({ "Cache-Control": "private, no-store" });
+          if (typeof object.writeHttpMetadata === "function") {
+            object.writeHttpMetadata(headers);
+          }
+          if (!headers.has("Content-Type") && key.toLowerCase().endsWith(".pdf")) {
+            headers.set("Content-Type", "application/pdf");
+            headers.set("Content-Disposition", "inline");
+          }
+          return new Response(object.body, { headers });
         }
-        if (!headers.has("Content-Type") && key.toLowerCase().endsWith(".pdf")) {
-          headers.set("Content-Type", "application/pdf");
-          headers.set("Content-Disposition", "inline");
+      }
+
+      if (env.DB) {
+        const doc = await loadDocumentFromD1(env.DB, key).catch(() => null);
+        if (doc) {
+          const headers = new Headers({
+            "Cache-Control": "private, no-store",
+            "Content-Type": doc.contentType || "application/octet-stream"
+          });
+          if (key.toLowerCase().endsWith(".pdf")) {
+            headers.set("Content-Disposition", "inline");
+          }
+          return new Response(doc.bytes, { headers });
         }
-        return new Response(object.body, { headers });
+      }
+
+      if (env.DOCUMENTS || env.DB) {
+        return new Response("Documento no encontrado", { status: 404 });
       }
 
       return Response.json(
-        { error: "Almacenamiento de documentos privados (R2) no configurado." },
+        { error: "Almacenamiento de documentos privados no configurado." },
         { status: 503, headers: { "Cache-Control": "no-store" } }
       );
     }

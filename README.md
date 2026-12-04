@@ -1,14 +1,13 @@
 # Sindicato Nacional N°1 Goodyear Chile — Portal 100% Cloudflare
 
-Portal institucional y **Portal de socios** funcionando completamente sobre **Cloudflare**:
+Portal institucional y **Portal de socios** funcionando 100% sobre **Cloudflare** (sin servicios externos ni tarjetas requeridas):
 - **Cloudflare Workers + Assets:** sitio web y API en un solo servicio.
-- **Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`):** Asistente IA multi-documento dentro del portal.
-- **Cloudflare D1:** autenticación real de socios con **RUT chileno + contraseña** (PBKDF2-SHA256), sesiones con cookie `HttpOnly` y panel de administración para la directiva.
-- **Cloudflare R2 (`DOCUMENTS`):** almacenamiento privado para `knowledge-index.json` y los PDFs oficiales (contrato colectivo, rol de turnos, estatutos).
+- **Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`):** Asistente IA multi-documento flotante (con logo oficial animado), visible solo al iniciar sesión.
+- **Cloudflare D1 (`sindicato1-db`):** autenticación real de socios con **RUT chileno + código interno Goodyear + contraseña** (PBKDF2-SHA256), sesiones con cookie `HttpOnly`, panel de administración para la directiva y almacenamiento privado cifrado/protegido de `knowledge-index.json` y los PDFs oficiales (contrato colectivo y rol de turnos). *(También admite R2 opcional si se vincula `DOCUMENTS`).*
 
 ---
 
-## Cómo actualizar la información de la IA
+## Cómo actualizar documentos e información de la IA
 
 1. **Información general editable:** edita o agrega archivos `.md`, `.txt` o `.json` en `knowledge/`.
 2. **PDFs privados:** copia tus PDFs en `assets/` (ignorado por Git).
@@ -16,58 +15,20 @@ Portal institucional y **Portal de socios** funcionando completamente sobre **Cl
    ```bash
    node scripts/build-knowledge.mjs
    ```
-4. **Sube el índice y PDFs a Cloudflare R2:**
-   - En local: `node scripts/sync-r2.mjs --local`
-   - En producción (nube): `node scripts/sync-r2.mjs --remote`
+4. **Sube el índice y los PDFs a Cloudflare D1 en producción:**
+   ```bash
+   node scripts/sync-docs-d1.mjs --remote
+   ```
+   *(Para entorno local usa `node scripts/sync-docs-d1.mjs --local`).*
 
 ---
 
-## Prueba local completa (Workers + D1 + R2 + Workers AI)
+## Despliegue en producción
 
-1. Genera el sitio público y el índice de conocimiento:
-   ```bash
-   node scripts/build-knowledge.mjs
-   node build-public.mjs
-   ```
-2. Aplica las tablas en D1 local, crea un administrador de prueba y sube tus documentos a R2 local:
-   ```bash
-   npx wrangler d1 migrations apply sindicato1-db --local
-   node scripts/seed-member.mjs 11.111.111-1 gy00001 "Directiva Admin" admin2026
-   node scripts/sync-r2.mjs --local
-   ```
-3. Inicia el portal completo en `http://127.0.0.1:8787`:
-   ```bash
-   npx wrangler dev
-   ```
-   *(En redes corporativas de Windows con certificado raíz propio, usa `NODE_OPTIONS=--use-system-ca`).*
+El repositorio está conectado a **Cloudflare Workers** (`sindicato1-goodyear`), por lo que cada `git push` compila (`npm run build`) y despliega automáticamente.
 
----
-
-## Publicación en producción (100% Cloudflare)
-
-1. Inicia sesión en Wrangler con todos los permisos (Workers, D1, R2, AI):
-   ```bash
-   npx wrangler login
-   ```
-2. Crea la base de datos D1 y el bucket R2 (solo una vez):
-   ```bash
-   npx wrangler d1 create sindicato1-db
-   npx wrangler r2 bucket create sindicato1-documents
-   ```
-   Copia el `database_id` que entregue `d1 create` y pégalo en `wrangler.jsonc`.
-3. Aplica las migraciones y crea el primer usuario administrador en producción:
-   ```bash
-   npx wrangler d1 migrations apply sindicato1-db --remote
-   node scripts/seed-member.mjs <TU_RUT> <TU_CODIGO_GY> "<Tu Nombre>" --remote
-   ```
-   *(Luego entras al sitio en **Acceso socios → Primera vez** con tu RUT + código interno GY para crear tu clave y desde **Socios (Admin)** cargas el resto del padrón con formato `RUT, Código GY, Nombre completo`).*
-4. Sube el índice de conocimiento y los PDFs privados a R2 en la nube:
-   ```bash
-   node scripts/build-knowledge.mjs
-   node scripts/sync-r2.mjs --remote
-   ```
-5. Genera `public/` y publica el sitio en internet:
-   ```bash
-   node build-public.mjs
-   npx wrangler deploy
-   ```
+Comandos útiles para administración en la nube:
+- Aplicar nuevas migraciones D1: `npx wrangler d1 migrations apply sindicato1-db --remote`
+- Crear o actualizar un admin/socio por consola: `node scripts/seed-member.mjs <RUT> <CODIGO_GY> "<Nombre Apellido>" --remote`
+- Sincronizar base de conocimiento y PDFs a la nube: `node scripts/sync-docs-d1.mjs --remote`
+- Ejecutar pruebas locales: `node --test cloudflare/worker.test.mjs`

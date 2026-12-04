@@ -532,3 +532,82 @@ test("flujo completo de autenticación RUT + código interno GY con D1, cookie H
   );
   assert.equal(revoked.status, 401);
 });
+
+test("lee índice de conocimiento y PDFs desde D1 cuando no hay R2 configurado", async () => {
+  const indexBytes = Buffer.from(JSON.stringify(multiDocKnowledge), "utf8");
+  const pdfBytes = Buffer.from("%PDF-1.4-TEST", "utf8");
+  const docs = new Map([
+    ["knowledge-index.json", { content_type: "application/json", chunks: [indexBytes.toString("base64")] }],
+    ["rol-turnos-2027.pdf", { content_type: "application/pdf", chunks: [pdfBytes.toString("base64")] }]
+  ]);
+
+  const DB = createMockD1();
+  DB.members.set("11111111-1", {
+    rut: "11111111-1",
+    employee_code: "gy00001",
+    full_name: "Directiva Admin",
+    role: "admin",
+    active: 1,
+    password_hash: null,
+    created_at: "2026-12-04"
+  });
+  const basePrepare = DB.prepare.bind(DB);
+  DB.prepare = (sql) => {
+    if (sql.includes("FROM documents WHERE doc_key = ?")) {
+      return {
+        bind: (key) => ({
+          first: async () => {
+            const d = docs.get(key);
+            return d ? { doc_key: key, content_type: d.content_type, byte_length: 100 } : null;
+          }
+        })
+      };
+    }
+    if (sql.includes("FROM document_chunks WHERE doc_key = ?")) {
+      return {
+        bind: (key) => ({
+          all: async () => ({
+            results: (docs.get(key)?.chunks || []).map((data_base64) => ({ data_base64 }))
+          })
+        })
+      };
+    }
+    return basePrepare(sql);
+  };
+
+  const env = {
+    DB,
+    AI: { run: async () => ({ response: "Contacto oficial [ref 1]." }) },
+    ASSETS: { fetch: () => new Response("public") }
+  };
+
+  const act = await worker.fetch(
+    new Request("https://example.test/api/auth/activate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rut: "11.111.111-1",
+        employeeCode: "gy00001",
+        password: "miClave2026",
+        confirmPassword: "miClave2026"
+      })
+    }),
+    env
+  );
+  const cookie = act.headers.get("Set-Cookie").split(";")[0];
+
+  const kRes = await worker.fetch(
+    new Request("https://example.test/api/knowledge", { headers: { Cookie: cookie } }),
+    env
+  );
+  assert.equal(kRes.status, 200);
+  assert.equal((await kRes.json()).totalDocuments, 3);
+
+  const pRes = await worker.fetch(
+    new Request("https://example.test/assets/rol-turnos-2027.pdf", { headers: { Cookie: cookie } }),
+    env
+  );
+  assert.equal(pRes.status, 200);
+  assert.equal(pRes.headers.get("Content-Type"), "application/pdf");
+  assert.equal(await pRes.text(), "%PDF-1.4-TEST");
+});

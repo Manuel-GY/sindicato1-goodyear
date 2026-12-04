@@ -1,5 +1,5 @@
 {
-  "name": "sindicato1-portal",
+  "name": "sindicato1-goodyear",
   "main": "cloudflare/worker.mjs",
   "compatibility_date": "2026-12-03",
   "assets": {
@@ -15,14 +15,8 @@
     {
       "binding": "DB",
       "database_name": "sindicato1-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "57295212-db74-434f-b690-35fe98dbb830",
       "migrations_dir": "migrations"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "DOCUMENTS",
-      "bucket_name": "sindicato1-documents"
     }
   ],
   "dev": {
