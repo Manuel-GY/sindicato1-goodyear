@@ -1,0 +1,19 @@
+{
+  "name": "sindicato1-goodyear",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Portal institucional y demostración del asistente del contrato colectivo.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build-public.mjs",
+    "test": "node --check app.js && node --test cloudflare/worker.test.mjs",
+    "dev": "wrangler dev",
+    "dev:ai-demo": "wrangler dev --config wrangler.demo.jsonc",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.0"
+  }
+}

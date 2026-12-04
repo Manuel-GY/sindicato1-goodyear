@@ -1,0 +1,11 @@
+assets/
+public/
+node_modules/
+.wrangler/
+__pycache__/
+.dev.vars*
+.tools/
+.env
+.env.*
+*.pdf
+*.log
