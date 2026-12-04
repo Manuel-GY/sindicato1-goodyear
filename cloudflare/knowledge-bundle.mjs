@@ -1,7 +1,7 @@
 // Generado automáticamente por scripts/build-knowledge.mjs desde knowledge/ (sin PDFs privados).
 export const KNOWLEDGE_INDEX = {
   "version": 2,
-  "updatedAt": "2026-12-04T19:59:07.420Z",
+  "updatedAt": "2026-12-04T20:31:33.956Z",
   "documents": [
     {
       "docId": "institucional",
@@ -126,7 +126,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "contactos",
       "href": null,
       "sourceType": "markdown",
-      "text": "La directiva del Sindicato de Trabajadores N°1 de Goodyear representa a los socios mediante gestión cercana, reuniones permanentes y canales oficiales de atención.\n- **Presidente:** Juan Carlos Lorca.\n- **Teléfono / WhatsApp de atención:** +56 9 8529 4170.\n- **Horario de atención:** Lunes a viernes de 9:00 a 19:00 hrs.\n- **Correo de contacto publicado:** `sindicatogy@gmail.com`.\n- **Sitio web de referencia:** https://sindicatogoodyear.com/"
+      "text": "La directiva del Sindicato de Trabajadores N°1 de Goodyear representa a los socios mediante gestión cercana, reuniones permanentes y canales oficiales de atención.\n- **Presidente:** Juan Carlos Lorca.\n- **Teléfono / WhatsApp de atención:** +56 9 8529 4170.\n- **Horario de atención:** Lunes a viernes de 9:00 a 19:00 hrs.\n- **Correo oficial:** `sindicatogy@gmail.com`."
     },
     {
       "id": "directiva-contactos#2",

@@ -12,8 +12,7 @@ La directiva del Sindicato de Trabajadores N°1 de Goodyear representa a los soc
 - **Presidente:** Juan Carlos Lorca.
 - **Teléfono / WhatsApp de atención:** +56 9 8529 4170.
 - **Horario de atención:** Lunes a viernes de 9:00 a 19:00 hrs.
-- **Correo de contacto publicado:** `sindicatogy@gmail.com`.
-- **Sitio web de referencia:** https://sindicatogoodyear.com/
+- **Correo oficial:** `sindicatogy@gmail.com`.
 
 ## Ubicación y sede sindical
 - **Comuna:** Maipú, Santiago (referencia Av. Pajarito, Maipú; se recomienda confirmar la dirección exacta y horario presencial por WhatsApp al +56 9 8529 4170 antes de acudir).

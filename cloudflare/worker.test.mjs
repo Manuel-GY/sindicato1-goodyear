@@ -138,7 +138,7 @@ test("resume la base de conocimiento con documentos y categorías", () => {
   assert.ok(summary.categories.includes("beneficios"));
 });
 
-test("encuentra información general real cargada desde sindicatogoodyear.com", () => {
+test("encuentra información general real del sindicato", () => {
   const legal = retrieve(KNOWLEDGE_INDEX, "¿Tienen abogados o asesoría legal penal y de familia?", []);
   assert.ok(legal.length > 0);
   assert.match(legal[0].text, /Derecho Penal/i);

@@ -1,12 +1,14 @@
+const publicSite = document.querySelector("#public-site");
+const portalView = document.querySelector("#portal-view");
 const topbarShell = document.querySelector("#topbar-shell");
 const mainNav = document.querySelector("#main-nav");
 const menuToggle = document.querySelector(".menu-toggle");
 const loginModal = document.querySelector("#login-modal");
-const portalModal = document.querySelector("#portal-modal");
 const loginForm = document.querySelector("#login-form");
 const portalContent = document.querySelector("#portal-content");
 const portalMemberName = document.querySelector("#portal-member-name");
 const portalAdminTab = document.querySelector("#portal-admin-tab");
+const portalBackPublic = document.querySelector("#portal-back-public");
 const formError = document.querySelector("#form-error");
 const rutInput = document.querySelector("#rut");
 const employeeCodeWrap = document.querySelector("#employee-code-wrap");
@@ -154,12 +156,17 @@ function setAuthMode(mode) {
   formError.textContent = "";
 }
 
-function syncWidgetMount() {
-  if (!aiWidgetRoot) return;
-  const targetParent = portalModal.open ? portalModal : document.body;
-  if (aiWidgetRoot.parentElement !== targetParent) {
-    targetParent.appendChild(aiWidgetRoot);
-  }
+function showPublicSite() {
+  portalView.hidden = true;
+  publicSite.hidden = false;
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function showPortalView(initialSection = "inicio") {
+  publicSite.hidden = true;
+  portalView.hidden = false;
+  renderPortal(initialSection);
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 function setDrawerOpen(open) {
@@ -211,12 +218,10 @@ function applyAuthenticatedMember(member) {
   syncAssistantAuthState();
 }
 
-function openPortalForMember(member, initialSection = "turnos") {
+function openPortalForMember(member, initialSection = "inicio") {
   applyAuthenticatedMember(member);
   if (loginModal.open) loginModal.close();
-  if (!portalModal.open) portalModal.showModal();
-  syncWidgetMount();
-  renderPortal(initialSection);
+  showPortalView(initialSection);
 }
 
 async function checkExistingSession() {
@@ -269,8 +274,7 @@ aiDrawerExpand?.addEventListener("click", () => {
 });
 
 document.querySelector(".modal-close").addEventListener("click", () => loginModal.close());
-document.querySelector(".portal-close").addEventListener("click", () => portalModal.close());
-portalModal.addEventListener("close", () => syncWidgetMount());
+portalBackPublic?.addEventListener("click", () => showPublicSite());
 
 document.querySelector(".password-toggle").addEventListener("click", (event) => {
   const show = passwordInput.type === "password";
@@ -318,7 +322,7 @@ loginForm.addEventListener("submit", async (event) => {
 
     passwordInput.value = "";
     confirmPasswordInput.value = "";
-    openPortalForMember(result.member, "turnos");
+    openPortalForMember(result.member, "inicio");
   } catch {
     formError.textContent = "No hay conexión con el servidor del portal. Intenta nuevamente.";
   } finally {
@@ -334,8 +338,7 @@ document.querySelector("#logout").addEventListener("click", async () => {
   }
   applyAuthenticatedMember(null);
   setDrawerOpen(false);
-  portalModal.close();
-  syncWidgetMount();
+  showPublicSite();
   loginForm.reset();
   chatSession.history = [];
   chatSession.messages = [];
@@ -343,14 +346,117 @@ document.querySelector("#logout").addEventListener("click", async () => {
 });
 
 const portalTemplates = {
-  turnos: `
-    <h2>Rol de turnos anual</h2>
-    <p class="portal-subtitle">Documento oficial disponible para socios acreditados</p>
-    <div class="turnos-card">
-      <div class="turnos-toolbar">
-        <strong>Rol de turnos 2027 (Sistema 6x2)</strong>
-        <a class="turnos-download-btn" href="assets/rol-turnos-2027.pdf" target="_blank" rel="noopener">Abrir / descargar PDF ↗</a>
+  inicio: () => {
+    const firstName = currentMember ? escapeHtml(currentMember.fullName.split(" ")[0]) : "Socio";
+    const adminCard =
+      currentMember?.role === "admin"
+        ? `
+          <button type="button" class="dash-card dash-card-admin" data-goto-section="admin">
+            <span class="dash-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4Z"/><path d="M9 12l2 2 4-4"/></svg>
+            </span>
+            <div class="dash-body">
+              <h3>Socios (Admin)</h3>
+              <p>Habilita socios, carga nóminas desde Excel/CSV, edita nombres o resetea claves.</p>
+            </div>
+            <span class="dash-arrow">Abrir →</span>
+          </button>
+        `
+        : "";
+    return `
+      <div class="portal-welcome">
+        <div class="portal-welcome-copy">
+          <p class="portal-kicker">Portal exclusivo de socios</p>
+          <h1>Hola, ${firstName}.</h1>
+          <p>Accede a tus documentos oficiales, beneficios vigentes y al Asistente IA del Sindicato Nacional N°1 Goodyear Chile.</p>
+        </div>
+        <div class="portal-welcome-actions">
+          <button type="button" class="button button-primary" id="dash-open-ai">Abrir Asistente IA</button>
+          <a class="button button-glass" href="assets/contrato-colectivo-2025-2028.pdf" target="_blank" rel="noopener">Contrato Colectivo PDF ↗</a>
+        </div>
       </div>
+
+      <div class="dash-grid">
+        <button type="button" class="dash-card" data-goto-section="turnos">
+          <span class="dash-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
+          </span>
+          <div class="dash-body">
+            <h3>Rol de turnos 2027</h3>
+            <p>Consulta en pantalla o descarga el calendario oficial del Sistema 6x2.</p>
+          </div>
+          <span class="dash-arrow">Ver calendario →</span>
+        </button>
+
+        <a class="dash-card" href="assets/contrato-colectivo-2025-2028.pdf" target="_blank" rel="noopener">
+          <span class="dash-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v4h4M9 11h6M9 15h6"/></svg>
+          </span>
+          <div class="dash-body">
+            <h3>Contrato Colectivo 2025–2028</h3>
+            <p>Revisa el documento oficial completo con becas, aguinaldos, bonos y condiciones.</p>
+          </div>
+          <span class="dash-arrow">Abrir PDF ↗</span>
+        </a>
+
+        <button type="button" class="dash-card" data-goto-section="beneficios">
+          <span class="dash-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M20 12v7H4v-7M2 8h20v4H2zM12 8v11"/></svg>
+          </span>
+          <div class="dash-body">
+            <h3>Beneficios y convenios</h3>
+            <p>Asesoría legal integral, Servitruck (25%), farmacias, funeraria y préstamos de emergencia.</p>
+          </div>
+          <span class="dash-arrow">Ver beneficios →</span>
+        </button>
+
+        <button type="button" class="dash-card" data-goto-section="comunicados">
+          <span class="dash-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4V4Z"/></svg>
+          </span>
+          <div class="dash-body">
+            <h3>Comunicados y actividades</h3>
+            <p>Asambleas, citaciones, charlas mensuales, torneos deportivos y actividades familiares.</p>
+          </div>
+          <span class="dash-arrow">Ver comunicados →</span>
+        </button>
+
+        <button type="button" class="dash-card" data-goto-section="contactos">
+          <span class="dash-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </span>
+          <div class="dash-body">
+            <h3>Directiva y contactos</h3>
+            <p>WhatsApp +56 9 8529 4170, correo sindicatogy@gmail.com y horario de atención.</p>
+          </div>
+          <span class="dash-arrow">Ver contactos →</span>
+        </button>
+
+        <button type="button" class="dash-card" data-goto-section="cuenta">
+          <span class="dash-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          </span>
+          <div class="dash-body">
+            <h3>Mi cuenta</h3>
+            <p>Revisa tu perfil acreditado y cambia tu contraseña cuando lo necesites.</p>
+          </div>
+          <span class="dash-arrow">Gestionar →</span>
+        </button>
+
+        ${adminCard}
+      </div>
+    `;
+  },
+  turnos: `
+    <div class="portal-section-head">
+      <div>
+        <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
+        <h2>Rol de turnos anual</h2>
+        <p class="portal-subtitle">Documento oficial disponible para socios acreditados</p>
+      </div>
+      <a class="turnos-download-btn" href="assets/rol-turnos-2027.pdf" target="_blank" rel="noopener">Abrir / descargar PDF ↗</a>
+    </div>
+    <div class="turnos-card">
       <iframe
         title="Rol de turnos 2027"
         src="assets/rol-turnos-2027.pdf#view=FitH"
@@ -360,6 +466,7 @@ const portalTemplates = {
     <p class="portal-ai-hint">Si estás desde celular y prefieres verlo a pantalla completa, usa <strong>Abrir / descargar PDF ↗</strong>.</p>
   `,
   beneficios: `
+    <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
     <h2>Beneficios y convenios</h2>
     <p class="portal-subtitle">Información vigente exclusiva para socios acreditados</p>
     <div class="resource-grid">
@@ -390,6 +497,7 @@ const portalTemplates = {
     <p class="portal-ai-hint">¿Te quedaron dudas sobre montos exactos, fechas o requisitos? Haz clic en el <strong>logo animado del Asistente IA</strong> en la esquina inferior derecha.</p>
   `,
   comunicados: `
+    <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
     <h2>Comunicados y actas</h2>
     <p class="portal-subtitle">Información oficial de la directiva sindical</p>
     <div class="resource-grid">
@@ -406,7 +514,7 @@ const portalTemplates = {
       <article class="resource-card">
         <h3>Charlas y actividades comunitarias</h3>
         <p>El sindicato organiza charlas mensuales sobre contingencia y desarrollo personal/profesional, torneos deportivos y eventos recreativos para socios y sus familias.</p>
-        <a href="https://sindicatogoodyear.com/" target="_blank" rel="noopener">Ver noticias en sindicatogoodyear.com ↗</a>
+        <a href="https://wa.me/56985294170" target="_blank" rel="noopener">Consultar próximas fechas por WhatsApp ↗</a>
       </article>
       <article class="resource-card">
         <h3>Rol de turnos 2027 (Sistema 6x2)</h3>
@@ -417,6 +525,7 @@ const portalTemplates = {
     <p class="portal-ai-hint">¿Buscas un tema puntual dentro del contrato o del sindicato? Consúltalo en el <strong>Asistente IA</strong> en la esquina inferior derecha.</p>
   `,
   contactos: `
+    <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
     <h2>Directorio de contactos</h2>
     <p class="portal-subtitle">Canales oficiales verificados del sindicato (Lunes a viernes 9:00 a 19:00 hrs)</p>
     <div class="resource-grid">
@@ -436,13 +545,14 @@ const portalTemplates = {
         <a href="tel:+56985294170">Llamar +56 9 8529 4170 →</a>
       </article>
       <article class="resource-card">
-        <h3>Sitio web sindical</h3>
-        <p>Información general, convenios, actividades deportivas, familiares y charlas del sindicato.</p>
-        <a href="https://sindicatogoodyear.com/" target="_blank" rel="noopener">Ir a sindicatogoodyear.com ↗</a>
+        <h3>Asesoría legal y orientación</h3>
+        <p>Apoyo jurídico para socios y familias en áreas Laboral, Familia, Civil y Penal coordinado con la directiva.</p>
+        <a href="https://wa.me/56985294170" target="_blank" rel="noopener">Solicitar hora por WhatsApp ↗</a>
       </article>
     </div>
   `,
   cuenta: `
+    <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
     <h2>Mi cuenta</h2>
     <p class="portal-subtitle">Datos de tu perfil acreditado y cambio de contraseña</p>
     <div class="admin-grid">
@@ -473,6 +583,7 @@ const portalTemplates = {
     </div>
   `,
   admin: `
+    <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
     <h2>Gestión de socios</h2>
     <p class="portal-subtitle">Habilita socios con su RUT, código interno Goodyear, nombre y apellido.</p>
     <div class="admin-grid">
@@ -540,19 +651,25 @@ const portalTemplates = {
 function renderPortal(section) {
   const target =
     section === "admin" && currentMember?.role !== "admin"
-      ? "turnos"
+      ? "inicio"
       : portalTemplates[section]
         ? section
-        : "turnos";
+        : "inicio";
 
-  portalContent.innerHTML = portalTemplates[target];
-  portalContent.scrollTop = 0;
+  const tpl = portalTemplates[target];
+  portalContent.innerHTML = typeof tpl === "function" ? tpl() : tpl;
+  window.scrollTo({ top: 0, behavior: "instant" });
+
   document.querySelectorAll(".portal-nav button").forEach((button) => {
     button.classList.toggle("active", button.dataset.section === target);
   });
 
   portalContent.querySelectorAll("[data-goto-section]").forEach((button) => {
     button.addEventListener("click", () => renderPortal(button.dataset.gotoSection));
+  });
+
+  portalContent.querySelector("#dash-open-ai")?.addEventListener("click", () => {
+    setDrawerOpen(true);
   });
 
   if (target === "cuenta") {
@@ -562,7 +679,7 @@ function renderPortal(section) {
   }
 }
 
-document.querySelectorAll(".portal-nav button").forEach((button) => {
+document.querySelectorAll("#portal-nav button, .portal-brand-btn").forEach((button) => {
   button.addEventListener("click", () => renderPortal(button.dataset.section));
 });
 

@@ -21,7 +21,8 @@
   <body>
     <a class="skip-link" href="#inicio">Saltar al contenido principal</a>
 
-    <div class="topbar-shell" id="topbar-shell">
+    <div id="public-site">
+      <div class="topbar-shell" id="topbar-shell">
       <header class="topbar">
         <a class="brand" href="#inicio" aria-label="Ir al inicio">
           <span class="brand-logo-wrap">
@@ -202,6 +203,40 @@
       <p>Juntos defendemos trabajo y futuro.</p>
       <small>© 2026 Sindicato Nacional N°1 Goodyear Chile</small>
     </footer>
+    </div>
+
+    <section class="portal-page" id="portal-view" hidden aria-label="Portal de socios">
+      <div class="portal-topbar-shell">
+        <header class="portal-topbar">
+          <div class="portal-topbar-left">
+            <button type="button" class="portal-brand-btn" data-section="inicio" aria-label="Ir al inicio del portal">
+              <img class="portal-logo" src="img/logo-sindicato.png" alt="Sindicato N°1" />
+              <span class="portal-brand-text">
+                <strong>Portal de Socios</strong>
+                <small>Sindicato Nacional N°1</small>
+              </span>
+            </button>
+          </div>
+          <nav class="portal-nav" id="portal-nav" aria-label="Navegación del portal">
+            <button class="active" data-section="inicio">Inicio</button>
+            <button data-section="turnos">Rol de turnos</button>
+            <button data-section="beneficios">Beneficios</button>
+            <button data-section="comunicados">Comunicados</button>
+            <button data-section="contactos">Contactos</button>
+            <button data-section="cuenta">Mi cuenta</button>
+            <button data-section="admin" id="portal-admin-tab" hidden>Socios (Admin)</button>
+          </nav>
+          <div class="portal-topbar-right">
+            <span class="portal-user-pill" id="portal-member-name">Socio</span>
+            <button type="button" class="portal-ghost-btn" id="portal-back-public">Sitio público</button>
+            <button type="button" class="portal-logout-btn" id="logout">Salir</button>
+          </div>
+        </header>
+      </div>
+      <main class="portal-shell">
+        <section class="portal-content" id="portal-content"></section>
+      </main>
+    </section>
 
     <dialog class="login-modal" id="login-modal" aria-labelledby="auth-title">
       <button class="modal-close" type="button" aria-label="Cerrar">×</button>
@@ -252,46 +287,6 @@
           <button class="login-submit" id="auth-submit" type="submit">Ingresar al portal</button>
         </form>
       </div>
-    </dialog>
-
-    <dialog class="portal-modal" id="portal-modal" aria-label="Portal de socios">
-      <button class="portal-close" type="button" aria-label="Cerrar portal">×</button>
-      <header class="portal-header">
-        <div class="portal-brand">
-          <img class="portal-logo" src="img/logo-sindicato.png" alt="Sindicato N°1" />
-          <strong id="portal-member-name">Portal de socios</strong>
-        </div>
-        <button type="button" id="logout">Cerrar sesión</button>
-      </header>
-      <main class="portal-main">
-        <aside class="portal-nav" aria-label="Secciones del portal">
-          <button class="active" data-section="turnos">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
-            <span>Rol de turnos</span>
-          </button>
-          <button data-section="beneficios">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v7H4v-7M2 8h20v4H2zM12 8v11"/></svg>
-            <span>Beneficios</span>
-          </button>
-          <button data-section="comunicados">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4V4Z"/></svg>
-            <span>Comunicados</span>
-          </button>
-          <button data-section="contactos">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-            <span>Contactos</span>
-          </button>
-          <button data-section="cuenta">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-            <span>Mi cuenta</span>
-          </button>
-          <button data-section="admin" id="portal-admin-tab" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4Z"/><path d="M9 12l2 2 4-4"/></svg>
-            <span>Socios (Admin)</span>
-          </button>
-        </aside>
-        <section class="portal-content" id="portal-content"></section>
-      </main>
     </dialog>
 
     <div class="ai-widget-root" id="ai-widget-root" hidden>
