@@ -1,7 +1,7 @@
 // Generado automáticamente por scripts/build-knowledge.mjs desde knowledge/ (sin PDFs privados).
 export const KNOWLEDGE_INDEX = {
   "version": 2,
-  "updatedAt": "2026-12-04T20:31:33.956Z",
+  "updatedAt": "2026-12-04T20:48:22.460Z",
   "documents": [
     {
       "docId": "institucional",
@@ -114,7 +114,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "comunicados",
       "href": null,
       "sourceType": "markdown",
-      "text": "Para solicitar incorporación al sindicato, actualizar tus datos o consultar tu estado como socio acreditado, comunícate por teléfono o WhatsApp al **+56 9 8529 4170** (lunes a viernes de 9:00 a 19:00 hrs) o escribe al correo **sindicatogy@gmail.com**."
+      "text": "Para solicitar incorporación al sindicato, actualizar tus datos o consultar tu estado como socio acreditado, escribe al correo oficial **sindicatogy@gmail.com** (atención de lunes a viernes de 9:00 a 19:00 hrs)."
     },
     {
       "id": "directiva-contactos#1",
@@ -126,7 +126,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "contactos",
       "href": null,
       "sourceType": "markdown",
-      "text": "La directiva del Sindicato de Trabajadores N°1 de Goodyear representa a los socios mediante gestión cercana, reuniones permanentes y canales oficiales de atención.\n- **Presidente:** Juan Carlos Lorca.\n- **Teléfono / WhatsApp de atención:** +56 9 8529 4170.\n- **Horario de atención:** Lunes a viernes de 9:00 a 19:00 hrs.\n- **Correo oficial:** `sindicatogy@gmail.com`."
+      "text": "La directiva del Sindicato de Trabajadores N°1 de Goodyear representa a los socios mediante gestión cercana, reuniones permanentes y canales oficiales de atención.\n- **Presidente:** Juan Carlos Lorca.\n- **Correo oficial de contacto:** `sindicatogy@gmail.com`.\n- **Horario de atención:** Lunes a viernes de 9:00 a 19:00 hrs."
     },
     {
       "id": "directiva-contactos#2",
@@ -138,7 +138,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "contactos",
       "href": null,
       "sourceType": "markdown",
-      "text": "- **Comuna:** Maipú, Santiago (referencia Av. Pajarito, Maipú; se recomienda confirmar la dirección exacta y horario presencial por WhatsApp al +56 9 8529 4170 antes de acudir).\n- **Referencia planta Goodyear Chile:** Sector Camino a Melipilla / Santa Marta, Maipú."
+      "text": "- **Comuna:** Maipú, Santiago (referencia Av. Pajarito, Maipú; escribe a `sindicatogy@gmail.com` para coordinar atención presencial antes de acudir).\n- **Referencia planta Goodyear Chile:** Sector Camino a Melipilla / Santa Marta, Maipú."
     },
     {
       "id": "directiva-contactos#3",
@@ -150,7 +150,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "contactos",
       "href": null,
       "sourceType": "markdown",
-      "text": "- **Recursos Humanos de planta:** Para liquidaciones de sueldo, tramitación de licencias médicas y solicitudes administrativas propias de la empresa (como formularios de beca escolar), utiliza los canales internos de RRHH de planta.\n- **Orientación gremial, bienestar y asesoría legal:** Comunícate directamente con la directiva al **+56 9 8529 4170** o al correo **sindicatogy@gmail.com**."
+      "text": "- **Recursos Humanos de planta:** Para liquidaciones de sueldo, tramitación de licencias médicas y solicitudes administrativas propias de la empresa (como formularios de beca escolar), utiliza los canales internos de RRHH de planta.\n- **Orientación gremial, bienestar y asesoría legal:** Escribe directamente al correo oficial del sindicato **sindicatogy@gmail.com**."
     },
     {
       "id": "beneficios#1",
@@ -162,7 +162,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "beneficios",
       "href": null,
       "sourceType": "markdown",
-      "text": "El sindicato entrega cobertura y orientación jurídica profesional tanto para los trabajadores afiliados como para su grupo familiar en las siguientes áreas:\n- **Derecho Laboral:** Contratos, relaciones laborales y defensa de derechos del trabajador.\n- **Derecho de Familia.**\n- **Derecho Civil.**\n- **Derecho Penal.**\nPara solicitar hora o derivación con el equipo jurídico, comunícate al teléfono/WhatsApp **+56 9 8529 4170** (lunes a viernes de 9:00 a 19:00 hrs) o escribe a **sindicatogy@gmail.com**."
+      "text": "El sindicato entrega cobertura y orientación jurídica profesional tanto para los trabajadores afiliados como para su grupo familiar en las siguientes áreas:\n- **Derecho Laboral:** Contratos, relaciones laborales y defensa de derechos del trabajador.\n- **Derecho de Familia.**\n- **Derecho Civil.**\n- **Derecho Penal.**\nPara solicitar hora o derivación con el equipo jurídico, escribe al correo oficial **sindicatogy@gmail.com** (atención de lunes a viernes de 9:00 a 19:00 hrs)."
     },
     {
       "id": "beneficios#2",
@@ -174,7 +174,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "beneficios",
       "href": null,
       "sourceType": "markdown",
-      "text": "El sindicato dispone de préstamos de emergencia rápidos y accesibles, además de ayudas económicas y apoyos sociales diseñados para aliviar situaciones imprevistas o de urgencia de los afiliados.\nPara conocer montos máximos, requisitos y documentación vigente, contacta a la directiva al **+56 9 8529 4170** o a **sindicatogy@gmail.com**."
+      "text": "El sindicato dispone de préstamos de emergencia rápidos y accesibles, además de ayudas económicas y apoyos sociales diseñados para aliviar situaciones imprevistas o de urgencia de los afiliados.\nPara conocer montos máximos, requisitos y documentación vigente, escribe a la directiva a **sindicatogy@gmail.com**."
     },
     {
       "id": "beneficios#3",
@@ -186,7 +186,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "beneficios",
       "href": null,
       "sourceType": "markdown",
-      "text": "Los socios acreditados cuentan con acuerdos estratégicos y tarifas preferenciales orientadas a la economía familiar y el bienestar:\n- **Farmacias:** Convenios con opción de crédito por planilla para afiliados.\n- **Servicios funerarios:** Convenios y tarifas preferenciales (referencia Funeraria Bustorf y asistencia preferencial) para apoyar a las familias en momentos difíciles.\n- **Salud y bienestar:** Acceso a convenios en centros de salud y estética (como el centro de estética Elizabeth Díaz Romero con descuentos exclusivos).\nPara confirmar el listado vigente de comercios adheridos y cómo acreditarte, consulta al **+56 9 8529 4170** o a **sindicatogy@gmail.com**."
+      "text": "Los socios acreditados cuentan con acuerdos estratégicos y tarifas preferenciales orientadas a la economía familiar y el bienestar:\n- **Farmacias:** Convenios con opción de crédito por planilla para afiliados.\n- **Servicios funerarios:** Convenios y tarifas preferenciales (referencia Funeraria Bustorf y asistencia preferencial) para apoyar a las familias en momentos difíciles.\n- **Salud y bienestar:** Acceso a convenios en centros de salud y estética (como el centro de estética Elizabeth Díaz Romero con descuentos exclusivos).\nPara confirmar el listado vigente de comercios adheridos y cómo acreditarte, escribe a **sindicatogy@gmail.com**."
     },
     {
       "id": "beneficios#4",
@@ -246,7 +246,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "turnos",
       "href": null,
       "sourceType": "markdown",
-      "text": "Las condiciones específicas de jornada laboral, horas extraordinarias, descansos y rotaciones dependen del Contrato Colectivo vigente y del calendario anual oficial.\nSi tienes dudas sobre tu asignación específica de turno o liquidación de horas, consulta a través de Recursos Humanos de planta o pide orientación gremial a la directiva al **+56 9 8529 4170**."
+      "text": "Las condiciones específicas de jornada laboral, horas extraordinarias, descansos y rotaciones dependen del Contrato Colectivo vigente y del calendario anual oficial.\nSi tienes dudas sobre tu asignación específica de turno o liquidación de horas, consulta a través de Recursos Humanos de planta o escribe a la directiva a **sindicatogy@gmail.com**."
     },
     {
       "id": "comunicados#1",
@@ -258,7 +258,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "comunicados",
       "href": null,
       "sourceType": "markdown",
-      "text": "El sindicato informa las fechas, lugares y temarios de las asambleas ordinarias y extraordinarias a través de la sección **Comunicados** del Portal de socios y los canales oficiales de la directiva (**+56 9 8529 4170** / **sindicatogy@gmail.com**)."
+      "text": "El sindicato informa las fechas, lugares y temarios de las asambleas ordinarias y extraordinarias a través de la sección **Comunicados** del Portal de socios y del correo oficial de la directiva (**sindicatogy@gmail.com**)."
     },
     {
       "id": "comunicados#2",
@@ -325,12 +325,12 @@ export const KNOWLEDGE_INDEX = {
       "docId": "faq-portal",
       "title": "Preguntas frecuentes del sindicato y portal",
       "category": "institucional",
-      "section": "Horario y teléfono de atención sindical",
+      "section": "Horario y correo oficial de atención sindical",
       "page": null,
       "portalSection": "comunicados",
       "href": null,
       "sourceType": "json",
-      "text": "Puedes comunicarte con el sindicato por teléfono o WhatsApp al +56 9 8529 4170 en horario de lunes a viernes de 9:00 a 19:00 hrs, o escribir al correo sindicatogy@gmail.com."
+      "text": "El canal oficial de contacto del sindicato es el correo electrónico sindicatogy@gmail.com, con atención de lunes a viernes de 9:00 a 19:00 hrs."
     },
     {
       "id": "faq-portal#3",
@@ -342,7 +342,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "comunicados",
       "href": null,
       "sourceType": "json",
-      "text": "Las consultas operativas sobre liquidaciones de sueldo, recepción de licencias médicas y trámites administrativos de empresa se gestionan en Recursos Humanos de planta. Si requieres respaldo gremial o asesoría legal laboral, comunícate con la directiva al +56 9 8529 4170 o a sindicatogy@gmail.com."
+      "text": "Las consultas operativas sobre liquidaciones de sueldo, recepción de licencias médicas y trámites administrativos de empresa se gestionan en Recursos Humanos de planta. Si requieres respaldo gremial o asesoría legal laboral, escribe al correo oficial del sindicato: sindicatogy@gmail.com."
     },
     {
       "id": "faq-portal#4",

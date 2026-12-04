@@ -284,7 +284,7 @@ document.querySelector(".password-toggle").addEventListener("click", (event) => 
 
 document.querySelector(".forgot").addEventListener("click", () => {
   formError.textContent =
-    "Para restablecer tu clave o habilitar tu RUT, escribe a la directiva por WhatsApp al +56 9 8529 4170 o a sindicatogy@gmail.com.";
+    "Para restablecer tu clave o habilitar tu RUT, escribe a la directiva al correo sindicatogy@gmail.com.";
 });
 
 loginForm.addEventListener("submit", async (event) => {
@@ -427,7 +427,7 @@ const portalTemplates = {
           </span>
           <div class="dash-body">
             <h3>Directiva y contactos</h3>
-            <p>WhatsApp +56 9 8529 4170, correo sindicatogy@gmail.com y horario de atención.</p>
+            <p>Correo oficial sindicatogy@gmail.com, horario de atención y orientación gremial.</p>
           </div>
           <span class="dash-arrow">Ver contactos →</span>
         </button>
@@ -472,8 +472,8 @@ const portalTemplates = {
     <div class="resource-grid">
       <article class="resource-card">
         <h3>Asesoría legal integral</h3>
-        <p>Cobertura y orientación jurídica para socios y sus familias en áreas <strong>Laboral, Familia, Civil y Penal</strong>. Solicita hora por WhatsApp al <strong>+56 9 8529 4170</strong> (Lun–Vie 9:00 a 19:00 hrs).</p>
-        <a href="https://wa.me/56985294170" target="_blank" rel="noopener">Solicitar orientación por WhatsApp ↗</a>
+        <p>Cobertura y orientación jurídica para socios y sus familias en áreas <strong>Laboral, Familia, Civil y Penal</strong>. Solicita hora escribiendo a <strong>sindicatogy@gmail.com</strong> (Lun–Vie 9:00 a 19:00 hrs).</p>
+        <a href="mailto:sindicatogy@gmail.com?subject=Consulta%20Asesor%C3%ADa%20Legal">Solicitar orientación por correo →</a>
       </article>
       <article class="resource-card">
         <h3>Convenios y descuentos</h3>
@@ -486,7 +486,7 @@ const portalTemplates = {
       <article class="resource-card">
         <h3>Préstamos de emergencia y ayudas</h3>
         <p>Préstamos de emergencia rápidos y ayudas económicas ante imprevistos familiares, además de los préstamos escolares establecidos en el contrato colectivo. Se gestionan directamente con la directiva.</p>
-        <a href="https://wa.me/56985294170" target="_blank" rel="noopener">Consultar requisitos con directiva ↗</a>
+        <a href="mailto:sindicatogy@gmail.com?subject=Consulta%20Pr%C3%A9stamo%20de%20Emergencia">Consultar requisitos por correo →</a>
       </article>
       <article class="resource-card">
         <h3>Beneficios del Contrato Colectivo 2025–2028</h3>
@@ -508,13 +508,13 @@ const portalTemplates = {
       </article>
       <article class="resource-card">
         <h3>Asambleas y citaciones</h3>
-        <p>Las fechas, tablas y acuerdos de asambleas ordinarias y extraordinarias se difunden por los canales oficiales de la directiva (<strong>+56 9 8529 4170</strong> · <strong>sindicatogy@gmail.com</strong>).</p>
+        <p>Las fechas, tablas y acuerdos de asambleas ordinarias y extraordinarias se difunden a través de la directiva sindical (<strong>sindicatogy@gmail.com</strong>).</p>
         <button type="button" class="resource-action" data-goto-section="contactos">Ver canales oficiales →</button>
       </article>
       <article class="resource-card">
         <h3>Charlas y actividades comunitarias</h3>
         <p>El sindicato organiza charlas mensuales sobre contingencia y desarrollo personal/profesional, torneos deportivos y eventos recreativos para socios y sus familias.</p>
-        <a href="https://wa.me/56985294170" target="_blank" rel="noopener">Consultar próximas fechas por WhatsApp ↗</a>
+        <a href="mailto:sindicatogy@gmail.com?subject=Consulta%20Actividades%20y%20Charlas">Consultar próximas fechas por correo →</a>
       </article>
       <article class="resource-card">
         <h3>Rol de turnos 2027 (Sistema 6x2)</h3>
@@ -527,27 +527,26 @@ const portalTemplates = {
   contactos: `
     <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
     <h2>Directorio de contactos</h2>
-    <p class="portal-subtitle">Canales oficiales verificados del sindicato (Lunes a viernes 9:00 a 19:00 hrs)</p>
+    <p class="portal-subtitle">Canales oficiales del sindicato (Lunes a viernes 9:00 a 19:00 hrs)</p>
     <div class="resource-grid">
       <article class="resource-card">
-        <h3>Directiva sindical (WhatsApp)</h3>
-        <p>Presidente Juan Carlos Lorca · Atención directa para orientación gremial, beneficios y asesoría legal.</p>
-        <a href="https://wa.me/56985294170" target="_blank" rel="noopener">WhatsApp +56 9 8529 4170 ↗</a>
-      </article>
-      <article class="resource-card">
         <h3>Correo oficial del sindicato</h3>
-        <p>Canal de correo electrónico oficial para consultas, solicitudes y documentación de socios.</p>
+        <p>Canal directo de la directiva (Presidente Juan Carlos Lorca) para orientación gremial, beneficios, consultas y documentación de socios.</p>
         <a href="mailto:sindicatogy@gmail.com">sindicatogy@gmail.com →</a>
-      </article>
-      <article class="resource-card">
-        <h3>Sede sindical (Maipú)</h3>
-        <p>Referencia Av. Pajarito, Maipú. Confirma horario y atención presencial por WhatsApp antes de acudir.</p>
-        <a href="tel:+56985294170">Llamar +56 9 8529 4170 →</a>
       </article>
       <article class="resource-card">
         <h3>Asesoría legal y orientación</h3>
         <p>Apoyo jurídico para socios y familias en áreas Laboral, Familia, Civil y Penal coordinado con la directiva.</p>
-        <a href="https://wa.me/56985294170" target="_blank" rel="noopener">Solicitar hora por WhatsApp ↗</a>
+        <a href="mailto:sindicatogy@gmail.com?subject=Solicitud%20Asesor%C3%ADa%20Legal">Solicitar hora por correo →</a>
+      </article>
+      <article class="resource-card">
+        <h3>Sede sindical (Maipú)</h3>
+        <p>Referencia Av. Pajarito, Maipú. Escríbenos por correo para coordinar atención presencial de lunes a viernes de 9:00 a 19:00 hrs.</p>
+        <a href="mailto:sindicatogy@gmail.com?subject=Coordinar%20Atenci%C3%B3n%20Presencial">Coordinar por correo →</a>
+      </article>
+      <article class="resource-card">
+        <h3>Trámites administrativos de planta</h3>
+        <p>Liquidaciones de sueldo, recepción de licencias médicas y formularios internos de empresa se gestionan directamente en Recursos Humanos de planta.</p>
       </article>
     </div>
   `,
@@ -561,7 +560,7 @@ const portalTemplates = {
         <p class="account-meta"><strong>Nombre:</strong> <span id="account-name">—</span></p>
         <p class="account-meta"><strong>RUT:</strong> <code id="account-rut">—</code></p>
         <p class="account-meta"><strong>Rol:</strong> <span id="account-role">—</span></p>
-        <p class="admin-hint">Si necesitas corregir tus datos de registro, comunícate con la directiva al +56 9 8529 4170.</p>
+        <p class="admin-hint">Si necesitas corregir tus datos de registro, escribe a la directiva al correo sindicatogy@gmail.com.</p>
       </div>
       <form class="admin-card" id="change-password-form">
         <h3>Cambiar contraseña</h3>

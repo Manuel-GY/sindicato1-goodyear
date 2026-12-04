@@ -12,4 +12,4 @@ Los socios acreditados pueden revisar y descargar el documento oficial del **Rol
 
 ## Consultas sobre jornada, cambios o rotaciones
 Las condiciones específicas de jornada laboral, horas extraordinarias, descansos y rotaciones dependen del Contrato Colectivo vigente y del calendario anual oficial.
-Si tienes dudas sobre tu asignación específica de turno o liquidación de horas, consulta a través de Recursos Humanos de planta o pide orientación gremial a la directiva al **+56 9 8529 4170**.
+Si tienes dudas sobre tu asignación específica de turno o liquidación de horas, consulta a través de Recursos Humanos de planta o escribe a la directiva a **sindicatogy@gmail.com**.

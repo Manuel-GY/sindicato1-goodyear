@@ -13,18 +13,18 @@ El sindicato entrega cobertura y orientación jurídica profesional tanto para l
 - **Derecho de Familia.**
 - **Derecho Civil.**
 - **Derecho Penal.**
-Para solicitar hora o derivación con el equipo jurídico, comunícate al teléfono/WhatsApp **+56 9 8529 4170** (lunes a viernes de 9:00 a 19:00 hrs) o escribe a **sindicatogy@gmail.com**.
+Para solicitar hora o derivación con el equipo jurídico, escribe al correo oficial **sindicatogy@gmail.com** (atención de lunes a viernes de 9:00 a 19:00 hrs).
 
 ## Préstamos de emergencia y ayudas económicas
 El sindicato dispone de préstamos de emergencia rápidos y accesibles, además de ayudas económicas y apoyos sociales diseñados para aliviar situaciones imprevistas o de urgencia de los afiliados.
-Para conocer montos máximos, requisitos y documentación vigente, contacta a la directiva al **+56 9 8529 4170** o a **sindicatogy@gmail.com**.
+Para conocer montos máximos, requisitos y documentación vigente, escribe a la directiva a **sindicatogy@gmail.com**.
 
 ## Convenios en farmacias, salud y servicios funerarios
 Los socios acreditados cuentan con acuerdos estratégicos y tarifas preferenciales orientadas a la economía familiar y el bienestar:
 - **Farmacias:** Convenios con opción de crédito por planilla para afiliados.
 - **Servicios funerarios:** Convenios y tarifas preferenciales (referencia Funeraria Bustorf y asistencia preferencial) para apoyar a las familias en momentos difíciles.
 - **Salud y bienestar:** Acceso a convenios en centros de salud y estética (como el centro de estética Elizabeth Díaz Romero con descuentos exclusivos).
-Para confirmar el listado vigente de comercios adheridos y cómo acreditarte, consulta al **+56 9 8529 4170** o a **sindicatogy@gmail.com**.
+Para confirmar el listado vigente de comercios adheridos y cómo acreditarte, escribe a **sindicatogy@gmail.com**.
 
 ## Convenio automotriz Servitruck
 Los socios cuentan con convenio en el taller mecánico **Servitruck** con **25% de descuento** indicando el convenio Goodyear.

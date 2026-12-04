@@ -8,7 +8,7 @@ portalSection: comunicados
 # Comunicados, asambleas y participación sindical
 
 ## Asambleas y citaciones
-El sindicato informa las fechas, lugares y temarios de las asambleas ordinarias y extraordinarias a través de la sección **Comunicados** del Portal de socios y los canales oficiales de la directiva (**+56 9 8529 4170** / **sindicatogy@gmail.com**).
+El sindicato informa las fechas, lugares y temarios de las asambleas ordinarias y extraordinarias a través de la sección **Comunicados** del Portal de socios y del correo oficial de la directiva (**sindicatogy@gmail.com**).
 
 ## Charlas informativas y actividades mensuales
 Además de las asambleas, el sindicato organiza charlas mensuales sobre contingencia, desarrollo personal y profesional, junto con actividades deportivas y eventos familiares para integrar a la comunidad sindical.

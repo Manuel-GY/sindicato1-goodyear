@@ -33,7 +33,7 @@ const multiDocKnowledge = {
       page: null,
       portalSection: "contactos",
       href: null,
-      text: "Para apoyo gremial escribe a sindicatogy@gmail.com o llama al +56 9 8529 4170."
+      text: "Para apoyo gremial escribe a sindicatogy@gmail.com."
     },
     {
       id: "beneficios#1",
@@ -147,10 +147,10 @@ test("encuentra información general real del sindicato", () => {
   assert.ok(taller.length > 0);
   assert.match(taller[0].text, /25%/);
 
-  const directiva = retrieve(KNOWLEDGE_INDEX, "¿Quién es el presidente y cuál es el WhatsApp?", []);
+  const directiva = retrieve(KNOWLEDGE_INDEX, "¿Quién es el presidente y cuál es el correo oficial?", []);
   assert.ok(directiva.length > 0);
   assert.match(directiva[0].text, /Juan Carlos Lorca/);
-  assert.match(directiva[0].text, /\+56 9 8529 4170/);
+  assert.match(directiva[0].text, /sindicatogy@gmail\.com/);
 });
 
 test("bloquea API, conocimiento y documentos hasta conectar autenticación real", async () => {

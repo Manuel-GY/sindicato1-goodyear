@@ -391,7 +391,7 @@ export async function generateAnswer(ai, knowledgeOrPages, question, history = [
         ? ` en la categoría "${options.category}"`
         : "";
     return {
-      answer: `No encontré información relacionada${categoryNote} dentro de los documentos cargados del sindicato. Puedes probar cambiando el filtro a "Todo", reformular tu consulta o comunicarte con la directiva al +56 9 8529 4170.`,
+      answer: `No encontré información relacionada${categoryNote} dentro de los documentos cargados del sindicato. Puedes probar cambiando el filtro a "Todo", reformular tu consulta o escribir al correo oficial sindicatogy@gmail.com.`,
       pages: [],
       sources: []
     };
@@ -465,7 +465,7 @@ function buildFollowups(sources, question) {
     list.push("¿Qué dice el contrato sobre jornada y horas extras?");
     list.push("¿Cómo contacto a la directiva por dudas de turno?");
   } else if (categories.has("directiva")) {
-    list.push("¿Cuál es el horario de atención y WhatsApp?");
+    list.push("¿Cuál es el horario de atención y correo oficial?");
     list.push("¿Qué cubre la asesoría legal del sindicato?");
   } else {
     list.push("¿Qué beneficios del contrato colectivo existen?");

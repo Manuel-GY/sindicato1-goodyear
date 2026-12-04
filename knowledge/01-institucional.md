@@ -19,4 +19,4 @@ El Sindicato Nacional N°1 de Trabajadores de Goodyear Chile representa y acompa
 La organización sindical sitúa sus raíces en la defensa histórica de los derechos de la clase trabajadora y la evolución del movimiento obrero en Chile, manteniendo un compromiso permanente con la dignificación del trabajo y la representación directa de sus afiliados en Maipú.
 
 ## Cómo afiliarse o consultar estado de socio
-Para solicitar incorporación al sindicato, actualizar tus datos o consultar tu estado como socio acreditado, comunícate por teléfono o WhatsApp al **+56 9 8529 4170** (lunes a viernes de 9:00 a 19:00 hrs) o escribe al correo **sindicatogy@gmail.com**.
+Para solicitar incorporación al sindicato, actualizar tus datos o consultar tu estado como socio acreditado, escribe al correo oficial **sindicatogy@gmail.com** (atención de lunes a viernes de 9:00 a 19:00 hrs).
