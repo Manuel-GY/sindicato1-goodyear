@@ -208,15 +208,20 @@
     <section class="portal-page" id="portal-view" hidden aria-label="Portal de socios">
       <div class="portal-topbar-shell">
         <header class="portal-topbar">
-          <div class="portal-topbar-left">
-            <button type="button" class="portal-brand-btn" data-section="inicio" aria-label="Ir al inicio del portal">
-              <img class="portal-logo" src="img/logo-sindicato.png" alt="Sindicato N°1" />
-              <span class="portal-brand-text">
-                <strong>Portal de Socios</strong>
-                <small>Sindicato Nacional N°1</small>
-              </span>
-            </button>
+          <button type="button" class="portal-brand-btn" data-section="inicio" aria-label="Ir al inicio del portal">
+            <img class="portal-logo" src="img/logo-sindicato.png" alt="Sindicato N°1" />
+            <span class="portal-brand-text">
+              <strong>Portal de Socios</strong>
+              <small>Sindicato Nacional N°1 Goodyear Chile</small>
+            </span>
+          </button>
+          <div class="portal-topbar-right">
+            <span class="portal-user-pill" id="portal-member-name">Socio</span>
+            <button type="button" class="portal-ghost-btn" id="portal-back-public">Sitio público</button>
+            <button type="button" class="portal-logout-btn" id="logout">Salir</button>
           </div>
+        </header>
+        <div class="portal-nav-shell">
           <nav class="portal-nav" id="portal-nav" aria-label="Navegación del portal">
             <button class="active" data-section="inicio">Inicio</button>
             <button data-section="turnos">Rol de turnos</button>
@@ -226,12 +231,7 @@
             <button data-section="cuenta">Mi cuenta</button>
             <button data-section="admin" id="portal-admin-tab" hidden>Socios (Admin)</button>
           </nav>
-          <div class="portal-topbar-right">
-            <span class="portal-user-pill" id="portal-member-name">Socio</span>
-            <button type="button" class="portal-ghost-btn" id="portal-back-public">Sitio público</button>
-            <button type="button" class="portal-logout-btn" id="logout">Salir</button>
-          </div>
-        </header>
+        </div>
       </div>
       <main class="portal-shell">
         <section class="portal-content" id="portal-content"></section>

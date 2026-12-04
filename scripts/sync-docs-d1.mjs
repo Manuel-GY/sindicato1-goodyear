@@ -8,6 +8,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const assetsDir = join(root, "assets");
 const indexPath = join(root, "data", "knowledge-index.json");
 const isRemote = process.argv.includes("--remote");
+const indexOnly = process.argv.includes("--index-only");
 const targetFlag = isRemote ? "--remote" : "--local";
 const wranglerScript = join(root, "node_modules", "wrangler", "bin", "wrangler.js");
 
@@ -76,7 +77,7 @@ if (!existsSync(indexPath)) {
 
 await uploadToD1("knowledge-index.json", indexPath, "application/json; charset=utf-8");
 
-if (existsSync(assetsDir)) {
+if (!indexOnly && existsSync(assetsDir)) {
   const pdfs = (await readdir(assetsDir)).filter((name) => name.toLowerCase().endsWith(".pdf")).sort();
   for (const pdf of pdfs) {
     await uploadToD1(pdf, join(assetsDir, pdf), "application/pdf");
