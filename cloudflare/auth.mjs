@@ -486,7 +486,8 @@ export async function handleAdminMembersRoute(request, env, adminMember) {
       return Response.json({ error: "Solicitud inválida." }, { status: 400 });
     }
 
-    const entries = Array.isArray(body?.members)
+    const isBulk = Array.isArray(body?.members);
+    const entries = isBulk
       ? body.members
       : [
           {
@@ -499,11 +500,11 @@ export async function handleAdminMembersRoute(request, env, adminMember) {
           }
         ];
 
-    if (!entries.length || entries.length > 500) {
-      return Response.json({ error: "Envía entre 1 y 500 socios por carga." }, { status: 400 });
+    if (!entries.length || entries.length > 2000) {
+      return Response.json({ error: "Envía entre 1 y 2000 socios por carga." }, { status: 400 });
     }
 
-    let added = 0;
+    const statements = [];
     const invalid = [];
 
     for (const item of entries) {
@@ -515,27 +516,56 @@ export async function handleAdminMembersRoute(request, env, adminMember) {
         invalid.push(item?.rut || "(vacío)");
         continue;
       }
-      await env.DB.prepare(
-        `INSERT INTO members (rut, employee_code, full_name, role, active)
-         VALUES (?, ?, ?, ?, 1)
-         ON CONFLICT(rut) DO UPDATE SET
-           employee_code = excluded.employee_code,
-           full_name = excluded.full_name,
-           role = excluded.role,
-           active = 1,
-           updated_at = datetime('now')`
-      )
-        .bind(rut, employeeCode, fullName, role)
-        .run();
-      added += 1;
+      const roleUpdateExpr = isBulk
+        ? "CASE WHEN members.role = 'admin' THEN 'admin' ELSE excluded.role END"
+        : "excluded.role";
+      statements.push(
+        env.DB.prepare(
+          `INSERT INTO members (rut, employee_code, full_name, role, active)
+           VALUES (?, ?, ?, ?, 1)
+           ON CONFLICT(rut) DO UPDATE SET
+             employee_code = excluded.employee_code,
+             full_name = excluded.full_name,
+             role = ${roleUpdateExpr},
+             active = 1,
+             updated_at = datetime('now')`
+        ).bind(rut, employeeCode, fullName, role)
+      );
     }
 
-    if (!added && invalid.length) {
+    if (!statements.length && invalid.length) {
       return Response.json(
         {
           error: `Revisa RUT, código GY y nombre y apellido en: ${invalid.slice(0, 5).join(", ")}`
         },
         { status: 400, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    let added = 0;
+    try {
+      if (typeof env.DB.batch === "function") {
+        for (let i = 0; i < statements.length; i += 100) {
+          await env.DB.batch(statements.slice(i, i + 100));
+          added += Math.min(100, statements.length - i);
+        }
+      } else {
+        for (const stmt of statements) {
+          await stmt.run();
+          added += 1;
+        }
+      }
+    } catch (error) {
+      const msg = String(error?.message || "");
+      if (msg.includes("UNIQUE") && msg.includes("employee_code")) {
+        return Response.json(
+          { error: "Ese código interno GY ya está asignado a otro RUT registrado." },
+          { status: 409, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+      return Response.json(
+        { error: "No se pudo guardar en la base de datos. Revisa si hay códigos internos repetidos." },
+        { status: 500, headers: { "Cache-Control": "no-store" } }
       );
     }
 
@@ -602,6 +632,35 @@ export async function handleAdminMembersRoute(request, env, adminMember) {
         .run();
     }
 
+    return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  if (request.method === "DELETE") {
+    let rutRaw = new URL(request.url).searchParams.get("rut") || "";
+    if (!rutRaw) {
+      try {
+        const body = await request.json();
+        rutRaw = body?.rut || "";
+      } catch {
+        rutRaw = "";
+      }
+    }
+    const rut = normalizeRut(rutRaw);
+    if (!isValidRut(rut)) {
+      return Response.json({ error: "RUT inválido." }, { status: 400 });
+    }
+    if (rut === adminMember.rut) {
+      return Response.json(
+        { error: "No puedes eliminar tu propia cuenta administradora." },
+        { status: 400 }
+      );
+    }
+    const existing = await env.DB.prepare("SELECT rut FROM members WHERE rut = ?").bind(rut).first();
+    if (!existing) {
+      return Response.json({ error: "Socio no encontrado." }, { status: 404 });
+    }
+    await env.DB.prepare("DELETE FROM sessions WHERE rut = ?").bind(rut).run();
+    await env.DB.prepare("DELETE FROM members WHERE rut = ?").bind(rut).run();
     return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   }
 

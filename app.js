@@ -623,8 +623,12 @@ const portalTemplates = {
       </form>
       <form class="admin-card" id="admin-bulk-form">
         <h3>Carga masiva (desde Excel / CSV)</h3>
-        <p class="admin-hint">Una persona por línea: <code>RUT, Código GY, Nombre, Apellido</code> (o <code>RUT, Código GY, Nombre Apellido</code>)</p>
-        <textarea id="admin-bulk-text" rows="6" placeholder="12.345.678-5, ac10201, María, Soto&#10;15.678.901-k, ac10202, Carlos, Muñoz" required></textarea>
+        <p class="admin-hint">Sube un archivo <code>.csv</code> o pega filas desde Excel: <code>RUT, Código GY, Nombre, Apellido</code></p>
+        <label class="admin-file-label">
+          Cargar archivo CSV (opcional)
+          <input id="admin-csv-file" type="file" accept=".csv,.txt" />
+        </label>
+        <textarea id="admin-bulk-text" rows="5" placeholder="12.345.678-5, ac10201, María, Soto&#10;15.678.901-k, ac10202, Carlos, Muñoz" required></textarea>
         <button type="submit" class="admin-primary-btn">Importar socios</button>
       </form>
     </div>
@@ -1093,6 +1097,19 @@ function setupAdminPanel() {
         resetBtn.addEventListener("click", () => updateMember({ rut: m.rut, resetPassword: true }));
         actionsCell.appendChild(resetBtn);
       }
+
+      if (!currentMember || m.rut !== currentMember.rut) {
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "admin-btn-danger";
+        deleteBtn.textContent = "Eliminar";
+        deleteBtn.addEventListener("click", () => {
+          if (window.confirm(`¿Eliminar permanentemente a ${m.fullName} (${formatRutDisplay(m.rut)})?`)) {
+            deleteMember(m.rut);
+          }
+        });
+        actionsCell.appendChild(deleteBtn);
+      }
       tbody.appendChild(tr);
     });
   }
@@ -1133,7 +1150,35 @@ function setupAdminPanel() {
     }
   }
 
+  async function deleteMember(rut) {
+    feedback.textContent = "Eliminando socio...";
+    try {
+      const response = await fetch("api/admin/members", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rut })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo eliminar.");
+      feedback.textContent = "Socio eliminado correctamente.";
+      refreshMembers();
+    } catch (error) {
+      feedback.textContent = error.message;
+    }
+  }
+
   searchInput?.addEventListener("input", renderMembersTable);
+
+  const csvFileInput = document.querySelector("#admin-csv-file");
+  const bulkTextarea = document.querySelector("#admin-bulk-text");
+  csvFileInput?.addEventListener("change", async () => {
+    const file = csvFileInput.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    bulkTextarea.value = text.trim();
+    const lines = text.split(/\r?\n/).filter((l) => l.trim()).length;
+    feedback.textContent = `Archivo "${file.name}" cargado (${lines} líneas). Presiona "Importar socios" para guardar.`;
+  });
 
   addForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1164,28 +1209,49 @@ function setupAdminPanel() {
     const raw = document.querySelector("#admin-bulk-text").value;
     const members = raw
       .split(/\r?\n/)
-      .map((line) => line.trim())
+      .map((line) => line.replace(/^\uFEFF/, "").trim())
       .filter(Boolean)
+      .filter((line, idx) => !(idx === 0 && /rut/i.test(line) && /(nombre|codigo|código)/i.test(line)))
       .map((line) => {
-        const parts = line.split(/[,;\t]+/).map((p) => p.trim()).filter(Boolean);
+        const parts = line
+          .split(/[,;\t]+/)
+          .map((p) => p.replace(/^["']|["']$/g, "").trim())
+          .filter(Boolean);
         return {
           rut: parts[0] || "",
           employeeCode: parts[1] || "",
           fullName: parts.slice(2).join(" ")
         };
       });
-    feedback.textContent = "Importando socios...";
+
+    if (!members.length) {
+      feedback.textContent = "No se detectaron filas válidas para importar.";
+      return;
+    }
+
+    let totalAdded = 0;
+    const allInvalid = [];
+    const batchSize = 250;
+
     try {
-      const response = await fetch("api/admin/members", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ members })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "No se pudo importar.");
+      for (let i = 0; i < members.length; i += batchSize) {
+        const slice = members.slice(i, i + batchSize);
+        feedback.textContent = `Importando socios (${Math.min(i + slice.length, members.length)} / ${members.length})...`;
+        const response = await fetch("api/admin/members", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ members: slice })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "No se pudo importar el lote.");
+        totalAdded += result.added || 0;
+        if (Array.isArray(result.invalid)) allInvalid.push(...result.invalid);
+      }
       bulkForm.reset();
-      const extra = result.invalid?.length ? ` (omitidos por formato: ${result.invalid.length})` : "";
-      feedback.textContent = `Importación lista: ${result.added} socios agregados o actualizados${extra}.`;
+      const extra = allInvalid.length
+        ? ` · Omitidos por formato (${allInvalid.length}): ${allInvalid.slice(0, 5).join(", ")}`
+        : "";
+      feedback.textContent = `Importación completada: ${totalAdded} socios agregados o actualizados${extra}.`;
       refreshMembers();
     } catch (error) {
       feedback.textContent = error.message;

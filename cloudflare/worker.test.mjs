@@ -359,6 +359,8 @@ function createMockD1() {
               } else if (sql.includes("SET full_name = ?")) {
                 const m = members.get(params[1]);
                 if (m) m.full_name = params[0];
+              } else if (sql.startsWith("DELETE FROM members WHERE rut = ?")) {
+                members.delete(params[0]);
               }
               return { success: true };
             }
@@ -538,6 +540,28 @@ test("flujo completo de autenticación RUT + código interno GY con D1, cookie H
     env
   );
   assert.equal(revoked.status, 401);
+
+  // Admin no puede borrarse a sí mismo (400), pero sí puede borrar a otro socio (200)
+  const selfDel = await worker.fetch(
+    new Request("https://example.test/api/admin/members", {
+      method: "DELETE",
+      headers: { Cookie: cookieHeader, "Content-Type": "application/json" },
+      body: JSON.stringify({ rut: "11.111.111-1" })
+    }),
+    env
+  );
+  assert.equal(selfDel.status, 400);
+
+  const delSocio = await worker.fetch(
+    new Request("https://example.test/api/admin/members", {
+      method: "DELETE",
+      headers: { Cookie: cookieHeader, "Content-Type": "application/json" },
+      body: JSON.stringify({ rut: "22.222.222-2" })
+    }),
+    env
+  );
+  assert.equal(delSocio.status, 200);
+  assert.equal(DB.members.has("22222222-2"), false);
 });
 
 test("lee índice de conocimiento y PDFs desde D1 cuando no hay R2 configurado", async () => {
