@@ -169,10 +169,25 @@ function showPortalView(initialSection = "inicio") {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
+function syncBodyScrollLock() {
+  const mobileDrawerOpen = !aiDrawer.hidden && window.innerWidth <= 600;
+  const locked = loginModal.open || mobileDrawerOpen;
+  document.documentElement.classList.toggle("modal-open", locked);
+  document.body.classList.toggle("modal-open", locked);
+}
+
+function openLoginModal(mode = "login") {
+  setAuthMode(mode);
+  if (!loginModal.open) loginModal.showModal();
+  loginModal.scrollTop = 0;
+  syncBodyScrollLock();
+}
+
 function setDrawerOpen(open) {
   aiDrawer.hidden = !open;
   aiFab.classList.toggle("open", open);
   aiFab.setAttribute("aria-expanded", String(open));
+  syncBodyScrollLock();
   if (open && currentMember) {
     renderStoredMessages();
     if (!chatSession.knowledge) loadKnowledgeSummary();
@@ -261,8 +276,7 @@ document.querySelectorAll("[data-open-login]").forEach((button) => {
       openPortalForMember(member);
       return;
     }
-    setAuthMode("login");
-    loginModal.showModal();
+    openLoginModal("login");
   });
 });
 
@@ -274,6 +288,8 @@ aiDrawerExpand?.addEventListener("click", () => {
 });
 
 document.querySelector(".modal-close").addEventListener("click", () => loginModal.close());
+loginModal.addEventListener("close", syncBodyScrollLock);
+window.addEventListener("resize", syncBodyScrollLock, { passive: true });
 portalBackPublic?.addEventListener("click", () => showPublicSite());
 
 document.querySelector(".password-toggle").addEventListener("click", (event) => {
