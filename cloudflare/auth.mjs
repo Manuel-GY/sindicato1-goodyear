@@ -163,6 +163,9 @@ export async function createSession(db, rut, remember = false) {
   const tokenHash = await sha256Hex(token);
   const expiresAt = new Date(Date.now() + maxAgeSeconds * 1000).toISOString();
 
+  const nowIso = new Date().toISOString();
+  await db.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(nowIso).run().catch(() => {});
+
   await db
     .prepare("INSERT INTO sessions (token_hash, rut, expires_at) VALUES (?, ?, ?)")
     .bind(tokenHash, rut, expiresAt)
@@ -441,6 +444,16 @@ export async function handleAuthRoute(request, env) {
     )
       .bind(nextHash, member.rut)
       .run();
+
+    // Revoke any other active sessions for this member while keeping current session valid
+    const currentToken = readSessionCookie(request);
+    if (currentToken) {
+      const currentTokenHash = await sha256Hex(currentToken);
+      await env.DB.prepare("DELETE FROM sessions WHERE rut = ? AND token_hash != ?")
+        .bind(member.rut, currentTokenHash)
+        .run()
+        .catch(() => {});
+    }
 
     return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   }

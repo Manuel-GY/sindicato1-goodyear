@@ -672,9 +672,30 @@ async function resolveAuthenticatedMember(request, env) {
   return member;
 }
 
+function isCrossOriginMutation(request) {
+  const method = request.method.toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
+  const origin = request.headers.get("Origin");
+  if (!origin) return false;
+  try {
+    const requestOrigin = new URL(request.url).origin;
+    return origin !== requestOrigin;
+  } catch {
+    return true;
+  }
+}
+
 export default {
   async fetch(request, env) {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (path.startsWith("/api/") && isCrossOriginMutation(request)) {
+      return Response.json(
+        { error: "Origen de solicitud no permitido." },
+        { status: 403, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } }
+      );
+    }
 
     if (path.startsWith("/api/auth/")) {
       return handleAuthRoute(request, env);
@@ -781,15 +802,31 @@ export default {
         return new Response("Método no permitido", { status: 405 });
       }
 
-      const key = decodeURIComponent(path.replace(/^\/(assets|api\/documents)\//, ""));
-      if (!key || key.includes("..") || key.includes("\\")) {
+      let key = "";
+      try {
+        key = decodeURIComponent(path.replace(/^\/(assets|api\/documents)\//, ""));
+      } catch {
+        return new Response("Documento inválido", { status: 400 });
+      }
+      // Only allow top-level official PDF files; never expose uploads/ or internal JSON indexes
+      if (
+        !key ||
+        key.includes("..") ||
+        key.includes("\\") ||
+        key.includes("/") ||
+        !/^[a-z0-9._-]+\.pdf$/i.test(key)
+      ) {
         return new Response("Documento inválido", { status: 400 });
       }
 
       if (env.DOCUMENTS && typeof env.DOCUMENTS.get === "function") {
         const object = await env.DOCUMENTS.get(key);
         if (object) {
-          const headers = new Headers({ "Cache-Control": "private, no-store" });
+          const headers = new Headers({
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "SAMEORIGIN"
+          });
           if (typeof object.writeHttpMetadata === "function") {
             object.writeHttpMetadata(headers);
           }
@@ -806,7 +843,9 @@ export default {
         if (doc) {
           const headers = new Headers({
             "Cache-Control": "private, no-store",
-            "Content-Type": doc.contentType || "application/octet-stream"
+            "Content-Type": doc.contentType || "application/octet-stream",
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "SAMEORIGIN"
           });
           if (key.toLowerCase().endsWith(".pdf")) {
             headers.set("Content-Disposition", "inline");
@@ -833,6 +872,14 @@ export default {
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
     headers.set("X-Frame-Options", "SAMEORIGIN");
+    headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    headers.set(
+      "Content-Security-Policy",
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+    );
+    if (url.protocol === "https:") {
+      headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
     if (path.startsWith("/img/") && !headers.has("Cache-Control")) {
       headers.set("Cache-Control", "public, max-age=86400");
     }

@@ -67,7 +67,28 @@ function escapeHtml(value) {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+async function readJsonSafe(response) {
+  if (response.status === 401 && currentMember) {
+    applyAuthenticatedMember(null);
+    showPublicSite();
+    openLoginModal("login");
+    formError.textContent = "Tu sesión expiró. Vuelve a iniciar sesión.";
+    throw new Error("Tu sesión expiró. Vuelve a iniciar sesión.");
+  }
+  const text = await response.text();
+  try {
+    return text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error(
+      response.ok
+        ? "Respuesta inesperada del servidor."
+        : `Error del servidor (${response.status}). Intenta nuevamente.`
+    );
+  }
 }
 
 const NEWS_CATEGORY_LABELS = {
@@ -950,10 +971,6 @@ function renderPortal(section, options = {}) {
     button.addEventListener("click", () => renderPortal(button.dataset.gotoSection));
   });
 
-  portalContent.querySelector("#dash-open-ai")?.addEventListener("click", () => {
-    setDrawerOpen(true);
-  });
-
   if (target === "comunicados") {
     setupNewsFeedPanel();
   } else if (target === "canal") {
@@ -1468,7 +1485,7 @@ function setupNewsFeedPanel() {
   async function fetchNews() {
     try {
       const res = await fetch("api/news");
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data.error || "No se pudieron cargar las noticias.");
       allNews = Array.isArray(data.news) ? data.news : [];
       if (data.migrationRequired && isAdmin) {
@@ -1515,7 +1532,7 @@ function setupCanalPanel() {
   async function refreshMyReports() {
     try {
       const res = await fetch("api/reports");
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data.error || "No se pudieron cargar tus envíos.");
       const list = Array.isArray(data.reports) ? data.reports : [];
       myReportsEl.innerHTML = "";
@@ -1561,7 +1578,7 @@ function setupCanalPanel() {
           attachment
         })
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data.error || "No se pudo registrar tu envío.");
 
       const code = data.report?.trackingCode || "";
@@ -2029,6 +2046,12 @@ function setupAdminPanel(options = {}) {
     newsForm.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  newsFileInput?.addEventListener("change", () => {
+    if (newsFileInput.files?.length && newsRemoveFileInput) {
+      newsRemoveFileInput.checked = false;
+    }
+  });
+
   newsCancelBtn?.addEventListener("click", () => {
     resetNewsForm();
     newsFeedbackEl.textContent = "";
@@ -2129,7 +2152,7 @@ function setupAdminPanel(options = {}) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data.error || "No se pudo guardar la noticia.");
 
       resetNewsForm();

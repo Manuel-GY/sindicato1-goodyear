@@ -31,14 +31,71 @@ const ALLOWED_ATTACHMENT_TYPES = new Set([
 ]);
 
 const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_JSON_BODY_BYTES = 3.5 * 1024 * 1024; // ~3.5 MB (2 MB base64 + JSON metadata)
 const CHUNK_RAW_BYTES = 45000; // ~60 KB base64 per chunk (safe for D1 limits)
 const TRACKING_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function jsonNoStore(data, status = 200) {
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" }
+    headers: {
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
+    }
   });
+}
+
+async function readJsonBodyWithLimit(request, maxBytes = MAX_JSON_BODY_BYTES) {
+  const cl = Number(request.headers.get("Content-Length") || 0);
+  if (cl > maxBytes) {
+    return { ok: false, status: 413, error: "El envío excede el tamaño máximo permitido." };
+  }
+  const text = await request.text();
+  if (text.length > maxBytes) {
+    return { ok: false, status: 413, error: "El envío excede el tamaño máximo permitido." };
+  }
+  try {
+    return { ok: true, body: JSON.parse(text) };
+  } catch {
+    return { ok: false, status: 400, error: "Solicitud inválida." };
+  }
+}
+
+function matchesMagicBytes(bytes, mimeType) {
+  if (!bytes || bytes.length < 4) return false;
+  if (mimeType === "application/pdf") {
+    return bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46; // %PDF
+  }
+  if (mimeType === "image/png") {
+    return (
+      bytes.length >= 8 &&
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a
+    );
+  }
+  if (mimeType === "image/jpeg") {
+    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (mimeType === "image/webp") {
+    return (
+      bytes.length >= 12 &&
+      bytes[0] === 0x52 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x46 &&
+      bytes[8] === 0x57 &&
+      bytes[9] === 0x45 &&
+      bytes[10] === 0x42 &&
+      bytes[11] === 0x50
+    );
+  }
+  return false;
 }
 
 function isMissingTableError(error) {
@@ -126,6 +183,12 @@ function parseAttachmentInput(raw) {
     return {
       ok: false,
       error: "El archivo adjunto supera el máximo permitido de 2 MB."
+    };
+  }
+  if (!matchesMagicBytes(bytes, type)) {
+    return {
+      ok: false,
+      error: "El contenido del archivo no corresponde a una imagen (JPG/PNG/WEBP) ni a un PDF válido."
     };
   }
   const name = sanitizeFilename(raw.name, type === "application/pdf" ? "documento.pdf" : "imagen");
@@ -299,12 +362,11 @@ export async function handleMemberReportsRoute(request, env, member) {
   }
 
   if (request.method === "POST") {
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return jsonNoStore({ error: "Solicitud inválida." }, 400);
+    const parsedReq = await readJsonBodyWithLimit(request);
+    if (!parsedReq.ok) {
+      return jsonNoStore({ error: parsedReq.error }, parsedReq.status);
     }
+    const body = parsedReq.body;
 
     const type = String(body?.type || "").trim().toLowerCase();
     const category = String(body?.category || "").trim().toLowerCase();
@@ -330,7 +392,7 @@ export async function handleMemberReportsRoute(request, env, member) {
       return jsonNoStore({ error: parsedAttachment.error }, 400);
     }
 
-    const trackingCode = generateTrackingCode();
+    let trackingCode = generateTrackingCode();
     const storedRut = isAnonymous ? null : member.rut;
     const storedName = isAnonymous ? null : member.fullName;
 
@@ -347,26 +409,42 @@ export async function handleMemberReportsRoute(request, env, member) {
         await saveAttachment(env, attachmentKey, parsedAttachment.attachment);
       }
 
-      await env.DB.prepare(
-        `INSERT INTO reports (
-           tracking_code, type, category, subject, description, is_anonymous,
-           member_rut, member_name, attachment_key, attachment_name, attachment_type
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-        .bind(
-          trackingCode,
-          type,
-          category,
-          subject,
-          description,
-          isAnonymous ? 1 : 0,
-          storedRut,
-          storedName,
-          attachmentKey,
-          attachmentName,
-          attachmentType
-        )
-        .run();
+      let inserted = false;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          await env.DB.prepare(
+            `INSERT INTO reports (
+               tracking_code, type, category, subject, description, is_anonymous,
+               member_rut, member_name, attachment_key, attachment_name, attachment_type
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+            .bind(
+              trackingCode,
+              type,
+              category,
+              subject,
+              description,
+              isAnonymous ? 1 : 0,
+              storedRut,
+              storedName,
+              attachmentKey,
+              attachmentName,
+              attachmentType
+            )
+            .run();
+          inserted = true;
+          break;
+        } catch (insertErr) {
+          if (String(insertErr?.message || "").includes("UNIQUE") && attempt < 2) {
+            trackingCode = generateTrackingCode();
+            continue;
+          }
+          throw insertErr;
+        }
+      }
+      if (!inserted) {
+        throw new Error("No se pudo generar código único");
+      }
 
       const created = await env.DB.prepare(
         `SELECT id, tracking_code, type, category, subject, description, is_anonymous,
@@ -492,7 +570,9 @@ export async function handleReportAttachmentRoute(request, env, reportId, member
       "Content-Type": row.attachment_type || file.contentType,
       "Content-Disposition": `inline; filename="${safeName}"`,
       "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff"
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "SAMEORIGIN",
+      "Content-Security-Policy": "default-src 'none'; sandbox"
     }
   });
 }
@@ -570,12 +650,11 @@ export async function handleAdminReportsRoute(request, env, adminMember) {
   }
 
   if (request.method === "PATCH") {
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return jsonNoStore({ error: "Solicitud inválida." }, 400);
+    const parsedReq = await readJsonBodyWithLimit(request);
+    if (!parsedReq.ok) {
+      return jsonNoStore({ error: parsedReq.error }, parsedReq.status);
     }
+    const body = parsedReq.body;
     const id = Number(body?.id);
     if (!Number.isInteger(id) || id <= 0) {
       return jsonNoStore({ error: "ID de caso inválido." }, 400);
@@ -746,12 +825,15 @@ export async function handleNewsAttachmentRoute(request, env, newsId, resolveMem
   if (!file) return new Response("Adjunto no encontrado", { status: 404 });
 
   const safeName = sanitizeFilename(row.attachment_name, "adjunto");
+  const isPdf = (row.attachment_type || file.contentType) === "application/pdf";
   return new Response(file.body, {
     headers: {
       "Content-Type": row.attachment_type || file.contentType,
       "Content-Disposition": `inline; filename="${safeName}"`,
       "Cache-Control": row.is_public === 1 ? "public, max-age=300" : "private, no-store",
-      "X-Content-Type-Options": "nosniff"
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "SAMEORIGIN",
+      "Content-Security-Policy": isPdf ? "default-src 'none'; sandbox" : "default-src 'none'"
     }
   });
 }
@@ -768,12 +850,11 @@ export async function handleAdminNewsRoute(request, env, adminMember) {
   }
 
   if (request.method === "POST") {
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return jsonNoStore({ error: "Solicitud inválida." }, 400);
+    const parsedReq = await readJsonBodyWithLimit(request);
+    if (!parsedReq.ok) {
+      return jsonNoStore({ error: parsedReq.error }, parsedReq.status);
     }
+    const body = parsedReq.body;
 
     const title = String(body?.title || "").replace(/\s+/g, " ").trim();
     const category = String(body?.category || "comunicado").trim().toLowerCase();
@@ -874,12 +955,11 @@ export async function handleAdminNewsRoute(request, env, adminMember) {
   }
 
   if (request.method === "PATCH") {
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return jsonNoStore({ error: "Solicitud inválida." }, 400);
+    const parsedReq = await readJsonBodyWithLimit(request);
+    if (!parsedReq.ok) {
+      return jsonNoStore({ error: parsedReq.error }, parsedReq.status);
     }
+    const body = parsedReq.body;
 
     const id = Number(body?.id);
     if (!Number.isInteger(id) || id <= 0) {
@@ -928,12 +1008,7 @@ export async function handleAdminNewsRoute(request, env, adminMember) {
       let attachmentName = existing.attachment_name;
       let attachmentType = existing.attachment_type;
 
-      if (body?.removeAttachment === true && existing.attachment_key) {
-        await deleteAttachment(env, existing.attachment_key);
-        attachmentKey = null;
-        attachmentName = null;
-        attachmentType = null;
-      } else if (body?.attachment) {
+      if (body?.attachment) {
         const parsed = parseAttachmentInput(body.attachment);
         if (!parsed.ok) return jsonNoStore({ error: parsed.error }, 400);
         if (parsed.attachment) {
@@ -945,6 +1020,11 @@ export async function handleAdminNewsRoute(request, env, adminMember) {
           attachmentType = parsed.attachment.type;
           await saveAttachment(env, attachmentKey, parsed.attachment);
         }
+      } else if (body?.removeAttachment === true && existing.attachment_key) {
+        await deleteAttachment(env, existing.attachment_key);
+        attachmentKey = null;
+        attachmentName = null;
+        attachmentType = null;
       }
 
       await env.DB.prepare(

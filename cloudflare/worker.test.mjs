@@ -331,9 +331,17 @@ function createMockD1() {
                 sessions.set(params[0], { token_hash: params[0], rut: params[1], expires_at: params[2] });
               } else if (sql.startsWith("DELETE FROM sessions WHERE token_hash = ?")) {
                 sessions.delete(params[0]);
+              } else if (sql.startsWith("DELETE FROM sessions WHERE rut = ? AND token_hash != ?")) {
+                for (const [k, v] of sessions.entries()) {
+                  if (v.rut === params[0] && k !== params[1]) sessions.delete(k);
+                }
               } else if (sql.startsWith("DELETE FROM sessions WHERE rut = ?")) {
                 for (const [k, v] of sessions.entries()) {
                   if (v.rut === params[0]) sessions.delete(k);
+                }
+              } else if (sql.startsWith("DELETE FROM sessions WHERE expires_at <= ?")) {
+                for (const [k, v] of sessions.entries()) {
+                  if (v.expires_at <= params[0]) sessions.delete(k);
                 }
               } else if (sql.startsWith("INSERT INTO members")) {
                 const [rut, employee_code, full_name, role] = params;
@@ -1257,8 +1265,8 @@ test("gestor fácil de noticias (públicas y privadas), adjuntos protegidos e in
   assert.equal(privRes.status, 201);
   const privNews = (await privRes.json()).news;
 
-  // Admin publica una noticia pública con imagen adjunta
-  const pubImg = Buffer.from("FAKEPNGDATA", "utf8").toString("base64");
+  // Admin publica una noticia pública con imagen PNG válida (magic bytes reales)
+  const pubImg = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]).toString("base64");
   const pubRes = await worker.fetch(
     new Request("https://example.test/api/admin/news", {
       method: "POST",
@@ -1342,4 +1350,163 @@ test("gestor fácil de noticias (públicas y privadas), adjuntos protegidos e in
   );
   assert.equal(delRes.status, 200);
   assert.equal(DB.news.length, 1);
+});
+
+test("auditoría de seguridad: bloquea bypass /assets/uploads, archivos falsos, CSRF cross-origin, URLs malformadas y revoca sesiones al cambiar clave", async () => {
+  const DB = createFullCommunityMockD1();
+  const indexBytes = Buffer.from(JSON.stringify(multiDocKnowledge), "utf8");
+  DB.docs.set("knowledge-index.json", {
+    doc_key: "knowledge-index.json",
+    content_type: "application/json",
+    byte_length: indexBytes.length,
+    chunks: [indexBytes.toString("base64")]
+  });
+  DB.members.set("22222222-2", {
+    rut: "22222222-2",
+    employee_code: "gy00002",
+    full_name: "María Soto",
+    role: "socio",
+    active: 1,
+    password_hash: null,
+    created_at: "2026-12-08"
+  });
+
+  const env = { DB, ASSETS: { fetch: () => new Response("<html>ok</html>") } };
+
+  // Activar y crear 2 sesiones distintas del mismo socio
+  const act = await worker.fetch(
+    new Request("https://example.test/api/auth/activate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rut: "22.222.222-2",
+        employeeCode: "gy00002",
+        password: "claveInicial1",
+        confirmPassword: "claveInicial1"
+      })
+    }),
+    env
+  );
+  const session1 = act.headers.get("Set-Cookie").split(";")[0];
+
+  const login2 = await worker.fetch(
+    new Request("https://example.test/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rut: "22.222.222-2", password: "claveInicial1" })
+    }),
+    env
+  );
+  const session2 = login2.headers.get("Set-Cookie").split(";")[0];
+
+  // 1. Subir un adjunto válido en denuncia y comprobar que /assets/uploads/reports/... está BLOQUEADO (400)
+  const pdfB64 = Buffer.from("%PDF-1.4-PRIVADO", "utf8").toString("base64");
+  const repRes = await worker.fetch(
+    new Request("https://example.test/api/reports", {
+      method: "POST",
+      headers: { Cookie: session1, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "denuncia",
+        category: "seguridad",
+        subject: "Prueba de aislamiento",
+        description: "Detalle suficiente para probar aislamiento de archivos.",
+        isAnonymous: true,
+        attachment: { name: "privado.pdf", type: "application/pdf", dataBase64: pdfB64 }
+      })
+    }),
+    env
+  );
+  assert.equal(repRes.status, 201);
+  const reportKey = DB.reports[0].attachment_key;
+
+  const bypassUpload = await worker.fetch(
+    new Request(`https://example.test/assets/${reportKey}`, { headers: { Cookie: session1 } }),
+    env
+  );
+  assert.equal(bypassUpload.status, 400);
+
+  const bypassIndex = await worker.fetch(
+    new Request("https://example.test/assets/knowledge-index.json", { headers: { Cookie: session1 } }),
+    env
+  );
+  assert.equal(bypassIndex.status, 400);
+
+  // 2. URL con encoding malformado devuelve 400 (no 500)
+  const malformedUrl = await worker.fetch(
+    new Request("https://example.test/assets/%E0%A4%A.pdf", { headers: { Cookie: session1 } }),
+    env
+  );
+  assert.equal(malformedUrl.status, 400);
+
+  // 3. Rechaza HTML disfrazado de PNG (validación de magic bytes)
+  const fakePng = Buffer.from("<script>alert(1)</script>", "utf8").toString("base64");
+  const badUpload = await worker.fetch(
+    new Request("https://example.test/api/reports", {
+      method: "POST",
+      headers: { Cookie: session1, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "sugerencia",
+        category: "otro",
+        subject: "Archivo malicioso",
+        description: "Intento de subir HTML disfrazado de imagen PNG.",
+        isAnonymous: false,
+        attachment: { name: "evil.png", type: "image/png", dataBase64: fakePng }
+      })
+    }),
+    env
+  );
+  assert.equal(badUpload.status, 400);
+
+  // 4. Bloquea mutación cross-origin (CSRF) con 403
+  const csrfAttempt = await worker.fetch(
+    new Request("https://example.test/api/reports", {
+      method: "POST",
+      headers: {
+        Cookie: session1,
+        Origin: "https://sitio-externo-malicioso.example",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        type: "sugerencia",
+        category: "otro",
+        subject: "CSRF",
+        description: "Solicitud enviada desde otro origen."
+      })
+    }),
+    env
+  );
+  assert.equal(csrfAttempt.status, 403);
+
+  // 5. Al cambiar contraseña con session1, session2 queda revocada automáticamente (401) y session1 sigue activa
+  const cpRes = await worker.fetch(
+    new Request("https://example.test/api/auth/change-password", {
+      method: "POST",
+      headers: { Cookie: session1, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        currentPassword: "claveInicial1",
+        newPassword: "claveNueva2026",
+        confirmPassword: "claveNueva2026"
+      })
+    }),
+    env
+  );
+  assert.equal(cpRes.status, 200);
+
+  const s1Check = await worker.fetch(
+    new Request("https://example.test/api/auth/me", { headers: { Cookie: session1 } }),
+    env
+  );
+  assert.equal((await s1Check.json()).authenticated, true);
+
+  const s2Check = await worker.fetch(
+    new Request("https://example.test/api/auth/me", { headers: { Cookie: session2 } }),
+    env
+  );
+  assert.equal((await s2Check.json()).authenticated, false);
+
+  // 6. Cabeceras de seguridad CSP, HSTS y Permissions-Policy en portada HTTPS
+  const homeRes = await worker.fetch(new Request("https://example.test/"), env);
+  assert.match(homeRes.headers.get("Content-Security-Policy") || "", /default-src 'self'/);
+  assert.match(homeRes.headers.get("Strict-Transport-Security") || "", /max-age=/);
+  assert.ok(homeRes.headers.get("Permissions-Policy"));
 });
