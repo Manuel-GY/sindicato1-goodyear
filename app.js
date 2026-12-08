@@ -557,35 +557,25 @@ document.querySelector("#logout").addEventListener("click", async () => {
 const portalTemplates = {
   inicio: () => {
     const firstName = currentMember ? escapeHtml(currentMember.fullName.split(" ")[0]) : "Socio";
-    const adminCard =
+    const adminShortcut =
       currentMember?.role === "admin"
         ? `
-          <button type="button" class="dash-card dash-card-admin" data-goto-section="admin">
-            <span class="dash-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4Z"/><path d="M9 12l2 2 4-4"/></svg>
-            </span>
-            <div class="dash-body">
-              <h3>Panel Directiva (Admin)</h3>
-              <p>Gestiona socios, responde denuncias y sugerencias, y publica noticias al instante.</p>
-            </div>
-            <span class="dash-arrow">Abrir panel →</span>
+          <button type="button" class="quick-strip-btn quick-strip-admin" data-goto-section="admin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4Z"/><path d="M9 12l2 2 4-4"/></svg>
+            Panel Directiva (Admin) →
           </button>
         `
         : "";
     return `
-      <div class="portal-welcome">
+      <div class="portal-welcome portal-welcome-compact">
         <div class="portal-welcome-copy">
           <p class="portal-kicker">Portal exclusivo de socios</p>
           <h1>Hola, ${firstName}.</h1>
-          <p>Accede a tus documentos oficiales, beneficios vigentes y al Asistente IA del Sindicato Nacional N°1 Goodyear Chile.</p>
-        </div>
-        <div class="portal-welcome-actions">
-          <button type="button" class="button button-primary" id="dash-open-ai">Abrir Asistente IA</button>
-          <a class="button button-glass" href="assets/contrato-colectivo-2025-2028.pdf" target="_blank" rel="noopener">Contrato Colectivo PDF ↗</a>
+          <p>Todo lo esencial del Sindicato N°1 en un solo lugar. Para dudas rápidas, usa el <strong>Asistente IA</strong> en la esquina inferior derecha.</p>
         </div>
       </div>
 
-      <div class="dash-grid">
+      <div class="dash-grid dash-grid-2x2">
         <button type="button" class="dash-card" data-goto-section="turnos">
           <span class="dash-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
@@ -594,29 +584,7 @@ const portalTemplates = {
             <h3>Rol de turnos 2027</h3>
             <p>Consulta en pantalla o descarga el calendario oficial del Sistema 6x2.</p>
           </div>
-          <span class="dash-arrow">Ver calendario →</span>
-        </button>
-
-        <a class="dash-card" href="assets/contrato-colectivo-2025-2028.pdf" target="_blank" rel="noopener">
-          <span class="dash-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v4h4M9 11h6M9 15h6"/></svg>
-          </span>
-          <div class="dash-body">
-            <h3>Contrato Colectivo 2025–2028</h3>
-            <p>Revisa el documento oficial completo con becas, aguinaldos, bonos y condiciones.</p>
-          </div>
-          <span class="dash-arrow">Abrir PDF ↗</span>
-        </a>
-
-        <button type="button" class="dash-card" data-goto-section="beneficios">
-          <span class="dash-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M20 12v7H4v-7M2 8h20v4H2zM12 8v11"/></svg>
-          </span>
-          <div class="dash-body">
-            <h3>Beneficios y convenios</h3>
-            <p>Asesoría legal integral, Servitruck (25%), farmacias, funeraria y préstamos de emergencia.</p>
-          </div>
-          <span class="dash-arrow">Ver beneficios →</span>
+          <span class="dash-arrow">Ver turnos →</span>
         </button>
 
         <button type="button" class="dash-card" data-goto-section="comunicados">
@@ -625,7 +593,7 @@ const portalTemplates = {
           </span>
           <div class="dash-body">
             <h3>Noticias y comunicados</h3>
-            <p>Últimas novedades de la directiva, citaciones a asambleas, charlas y actividades.</p>
+            <p>Novedades oficiales de la directiva, asambleas, actividades y avisos.</p>
           </div>
           <span class="dash-arrow">Ver noticias →</span>
         </button>
@@ -636,34 +604,37 @@ const portalTemplates = {
           </span>
           <div class="dash-body">
             <h3>Denuncias, sugerencias y mejoras</h3>
-            <p>Envía un caso confidencial o anónimo con código de seguimiento directo a la directiva.</p>
+            <p>Canal confidencial o anónimo con código de seguimiento directo a la directiva.</p>
           </div>
           <span class="dash-arrow">Abrir canal →</span>
         </button>
 
         <button type="button" class="dash-card" data-goto-section="contactos">
           <span class="dash-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
           </span>
           <div class="dash-body">
-            <h3>Directiva y contactos RRHH</h3>
-            <p>Correo oficial sindicatogy@gmail.com, RRHH Goodyear y canales de atención.</p>
+            <h3>Correos de contacto (Directiva y RRHH)</h3>
+            <p>Directiva sindical (sindicatogy@gmail.com) y RRHH Goodyear.</p>
           </div>
           <span class="dash-arrow">Ver contactos →</span>
         </button>
+      </div>
 
-        <button type="button" class="dash-card" data-goto-section="cuenta">
-          <span class="dash-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-          </span>
-          <div class="dash-body">
-            <h3>Mi cuenta</h3>
-            <p>Revisa tu perfil acreditado y cambia tu contraseña cuando lo necesites.</p>
-          </div>
-          <span class="dash-arrow">Gestionar →</span>
+      <div class="portal-quick-strip" aria-label="Accesos secundarios">
+        <button type="button" class="quick-strip-btn" data-goto-section="beneficios">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v7H4v-7M2 8h20v4H2zM12 8v11"/></svg>
+          Beneficios y convenios
         </button>
-
-        ${adminCard}
+        <a class="quick-strip-btn" href="assets/contrato-colectivo-2025-2028.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v4h4M9 11h6M9 15h6"/></svg>
+          Contrato Colectivo PDF ↗
+        </a>
+        <button type="button" class="quick-strip-btn" data-goto-section="cuenta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          Mi cuenta
+        </button>
+        ${adminShortcut}
       </div>
     `;
   },
