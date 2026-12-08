@@ -733,8 +733,8 @@ const portalTemplates = {
       </article>
       <article class="resource-card">
         <h3>Sede sindical Maipú</h3>
-        <p>Referencia sede en Av. Pajarito, Maipú. Escribe previamente al correo oficial de la directiva para coordinar atención presencial.</p>
-        <a href="mailto:sindicatogy@gmail.com?subject=Coordinar%20Atenci%C3%B3n%20Presencial">Coordinar visita por correo →</a>
+        <p><strong>Dirección:</strong> Av. Pajarito 2915, Maipú.<br />Atención de lunes a viernes de 9:00 a 19:00 hrs.</p>
+        <a href="https://www.google.com/maps/search/?api=1&amp;query=Av.+Pajarito+2915,+Maipu,+Chile" target="_blank" rel="noopener">Ver ubicación en Google Maps ↗</a>
       </article>
     </div>
   `,

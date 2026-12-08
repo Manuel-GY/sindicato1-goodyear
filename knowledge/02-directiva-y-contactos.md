@@ -20,7 +20,8 @@ La directiva vigente del Sindicato Nacional N°1 de Trabajadores de Goodyear Chi
 - **Horario de atención:** Lunes a viernes de 9:00 a 19:00 hrs.
 
 ## Ubicación y sede sindical
-- **Comuna:** Maipú, Santiago (referencia Av. Pajarito, Maipú; escribe a `sindicatogy@gmail.com` para coordinar atención presencial antes de acudir).
+- **Dirección oficial de la sede:** Av. Pajarito 2915, Maipú, Santiago.
+- **Horario de atención:** Lunes a viernes de 9:00 a 19:00 hrs (también puedes escribir a `sindicatogy@gmail.com`).
 - **Referencia planta Goodyear Chile:** Sector Camino a Melipilla / Santa Marta, Maipú.
 
 ## Trámites de empresa y orientación gremial

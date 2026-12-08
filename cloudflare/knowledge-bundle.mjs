@@ -1,7 +1,7 @@
 // Generado automáticamente por scripts/build-knowledge.mjs desde knowledge/ (sin PDFs privados).
 export const KNOWLEDGE_INDEX = {
   "version": 2,
-  "updatedAt": "2026-12-08T21:48:49.285Z",
+  "updatedAt": "2026-12-08T21:58:37.156Z",
   "documents": [
     {
       "docId": "institucional",
@@ -150,7 +150,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "contactos",
       "href": null,
       "sourceType": "markdown",
-      "text": "- **Comuna:** Maipú, Santiago (referencia Av. Pajarito, Maipú; escribe a `sindicatogy@gmail.com` para coordinar atención presencial antes de acudir).\n- **Referencia planta Goodyear Chile:** Sector Camino a Melipilla / Santa Marta, Maipú."
+      "text": "- **Dirección oficial de la sede:** Av. Pajarito 2915, Maipú, Santiago.\n- **Horario de atención:** Lunes a viernes de 9:00 a 19:00 hrs (también puedes escribir a `sindicatogy@gmail.com`).\n- **Referencia planta Goodyear Chile:** Sector Camino a Melipilla / Santa Marta, Maipú."
     },
     {
       "id": "directiva-contactos#4",
