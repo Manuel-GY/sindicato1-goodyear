@@ -646,8 +646,8 @@ const portalTemplates = {
             <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
           </span>
           <div class="dash-body">
-            <h3>Directiva y contactos</h3>
-            <p>Correo oficial sindicatogy@gmail.com, horario de atención y orientación gremial.</p>
+            <h3>Directiva y contactos RRHH</h3>
+            <p>Correo oficial sindicatogy@gmail.com, RRHH Goodyear y canales de atención.</p>
           </div>
           <span class="dash-arrow">Ver contactos →</span>
         </button>
@@ -853,9 +853,14 @@ const portalTemplates = {
         <a href="mailto:sindicatogy@gmail.com?subject=Solicitud%20Asesor%C3%ADa%20Legal">Solicitar hora por correo →</a>
       </article>
       <article class="resource-card">
-        <h3>Sede sindical y trámites RRHH</h3>
-        <p>Referencia sede en Av. Pajarito, Maipú (coordinar visita vía correo). Liquidaciones y licencias médicas se gestionan en RRHH de planta.</p>
-        <a href="mailto:sindicatogy@gmail.com?subject=Coordinar%20Atenci%C3%B3n%20Presencial">Coordinar por correo →</a>
+        <h3>RRHH Goodyear (Recursos Humanos)</h3>
+        <p>Contacto de Recursos Humanos Goodyear para consultas de liquidaciones de sueldo, licencias médicas y trámites administrativos de planta.</p>
+        <a href="mailto:valeria_gutierrezgana@goodyear.com">valeria_gutierrezgana@goodyear.com →</a>
+      </article>
+      <article class="resource-card">
+        <h3>Sede sindical Maipú</h3>
+        <p>Referencia sede en Av. Pajarito, Maipú. Escribe previamente al correo oficial de la directiva para coordinar atención presencial.</p>
+        <a href="mailto:sindicatogy@gmail.com?subject=Coordinar%20Atenci%C3%B3n%20Presencial">Coordinar visita por correo →</a>
       </article>
     </div>
   `,

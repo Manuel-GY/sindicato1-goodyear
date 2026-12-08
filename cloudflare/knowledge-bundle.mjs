@@ -1,7 +1,7 @@
 // Generado automáticamente por scripts/build-knowledge.mjs desde knowledge/ (sin PDFs privados).
 export const KNOWLEDGE_INDEX = {
   "version": 2,
-  "updatedAt": "2026-12-04T21:02:16.384Z",
+  "updatedAt": "2026-12-08T21:31:51.586Z",
   "documents": [
     {
       "docId": "institucional",
@@ -162,7 +162,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "contactos",
       "href": null,
       "sourceType": "markdown",
-      "text": "- **Recursos Humanos de planta:** Para liquidaciones de sueldo, tramitación de licencias médicas y solicitudes administrativas propias de la empresa (como formularios de beca escolar), utiliza los canales internos de RRHH de planta.\n- **Orientación gremial, bienestar y asesoría legal:** Escribe directamente al correo oficial del sindicato **sindicatogy@gmail.com**."
+      "text": "- **Recursos Humanos Goodyear (RRHH):** Para liquidaciones de sueldo, tramitación de licencias médicas y solicitudes administrativas propias de la empresa (como formularios de beca escolar), escribe al correo de RRHH Goodyear: **valeria_gutierrezgana@goodyear.com**.\n- **Orientación gremial, bienestar y asesoría legal:** Escribe directamente al correo oficial del sindicato **sindicatogy@gmail.com**."
     },
     {
       "id": "beneficios#1",
@@ -354,7 +354,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "comunicados",
       "href": null,
       "sourceType": "json",
-      "text": "Las consultas operativas sobre liquidaciones de sueldo, recepción de licencias médicas y trámites administrativos de empresa se gestionan en Recursos Humanos de planta. Si requieres respaldo gremial o asesoría legal laboral, escribe al correo oficial del sindicato: sindicatogy@gmail.com."
+      "text": "Las consultas operativas sobre liquidaciones de sueldo, recepción de licencias médicas y trámites administrativos de empresa se gestionan en Recursos Humanos Goodyear escribiendo a valeria_gutierrezgana@goodyear.com. Si requieres respaldo gremial o asesoría legal laboral, escribe al correo oficial del sindicato: sindicatogy@gmail.com."
     },
     {
       "id": "faq-portal#4",

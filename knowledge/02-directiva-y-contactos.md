@@ -24,5 +24,5 @@ La directiva vigente del Sindicato Nacional N°1 de Trabajadores de Goodyear Chi
 - **Referencia planta Goodyear Chile:** Sector Camino a Melipilla / Santa Marta, Maipú.
 
 ## Trámites de empresa y orientación gremial
-- **Recursos Humanos de planta:** Para liquidaciones de sueldo, tramitación de licencias médicas y solicitudes administrativas propias de la empresa (como formularios de beca escolar), utiliza los canales internos de RRHH de planta.
+- **Recursos Humanos Goodyear (RRHH):** Para liquidaciones de sueldo, tramitación de licencias médicas y solicitudes administrativas propias de la empresa (como formularios de beca escolar), escribe al correo de RRHH Goodyear: **valeria_gutierrezgana@goodyear.com**.
 - **Orientación gremial, bienestar y asesoría legal:** Escribe directamente al correo oficial del sindicato **sindicatogy@gmail.com**.
