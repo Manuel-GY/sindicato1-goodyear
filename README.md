@@ -3,7 +3,7 @@
 Portal institucional y **Portal de socios** funcionando 100% sobre **Cloudflare** (sin servicios externos ni tarjetas requeridas):
 - **Cloudflare Workers + Assets:** sitio web y API en un solo servicio.
 - **Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`):** Asistente IA multi-documento flotante (con logo oficial animado), visible solo al iniciar sesión.
-- **Cloudflare D1 (`sindicato1-db`):** autenticación real de socios con **RUT chileno + código interno Goodyear + contraseña** (PBKDF2-SHA256), sesiones con cookie `HttpOnly`, panel de administración para la directiva y almacenamiento privado cifrado/protegido de `knowledge-index.json` y los PDFs oficiales (contrato colectivo y rol de turnos). *(También admite R2 opcional si se vincula `DOCUMENTS`).*
+- **Cloudflare D1 (`sindicato1-db`):** autenticación real de socios con **RUT chileno + código interno Goodyear + contraseña** (PBKDF2-SHA256), sesiones con cookie `HttpOnly`, **Canal de Denuncias, Sugerencias y Mejoras** (con opción anónima y código de seguimiento), **Gestor de Noticias y Comunicados** (con adjuntos y publicación directa desde el panel de la directiva, integrados automáticamente al Asistente IA) y almacenamiento privado de `knowledge-index.json` y PDFs oficiales. *(También admite R2 opcional si se vincula `DOCUMENTS`).*
 
 ---
 

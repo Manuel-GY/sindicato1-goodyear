@@ -686,3 +686,660 @@ test("lee índice de conocimiento y PDFs desde D1 cuando no hay R2 configurado",
   assert.equal(homeRes.headers.get("X-Content-Type-Options"), "nosniff");
   assert.equal(homeRes.headers.get("X-Frame-Options"), "SAMEORIGIN");
 });
+
+function createFullCommunityMockD1() {
+  const base = createMockD1();
+  const reports = [];
+  const news = [];
+  const docs = new Map();
+  let reportSeq = 1;
+  let newsSeq = 1;
+
+  const basePrepare = base.prepare.bind(base);
+  base.reports = reports;
+  base.news = news;
+  base.docs = docs;
+
+  base.prepare = (sql) => {
+    const normalizedSql = sql.replace(/\s+/g, " ").trim();
+
+    if (normalizedSql.startsWith("DELETE FROM document_chunks WHERE doc_key = ?")) {
+      return {
+        bind: (key) => ({
+          run: async () => {
+            const d = docs.get(key);
+            if (d) d.chunks = [];
+            return { success: true };
+          }
+        })
+      };
+    }
+    if (normalizedSql.startsWith("DELETE FROM documents WHERE doc_key = ?")) {
+      return {
+        bind: (key) => ({
+          run: async () => {
+            docs.delete(key);
+            return { success: true };
+          }
+        })
+      };
+    }
+    if (normalizedSql.startsWith("INSERT INTO documents")) {
+      return {
+        bind: (key, content_type, byte_length) => ({
+          run: async () => {
+            const prev = docs.get(key);
+            docs.set(key, { doc_key: key, content_type, byte_length, chunks: prev?.chunks || [] });
+            return { success: true };
+          }
+        })
+      };
+    }
+    if (normalizedSql.startsWith("INSERT INTO document_chunks")) {
+      return {
+        bind: (key, idx, data_base64) => ({
+          run: async () => {
+            const d = docs.get(key);
+            if (d) d.chunks[idx] = data_base64;
+            return { success: true };
+          }
+        })
+      };
+    }
+    if (normalizedSql.includes("FROM documents WHERE doc_key = ?")) {
+      return {
+        bind: (key) => ({
+          first: async () => {
+            const d = docs.get(key);
+            return d ? { doc_key: key, content_type: d.content_type, byte_length: d.byte_length } : null;
+          }
+        })
+      };
+    }
+    if (normalizedSql.includes("FROM document_chunks WHERE doc_key = ?")) {
+      return {
+        bind: (key) => ({
+          all: async () => ({
+            results: (docs.get(key)?.chunks || []).map((data_base64) => ({ data_base64 }))
+          })
+        })
+      };
+    }
+
+    // REPORTS
+    if (normalizedSql.startsWith("INSERT INTO reports")) {
+      return {
+        bind: (
+          tracking_code,
+          type,
+          category,
+          subject,
+          description,
+          is_anonymous,
+          member_rut,
+          member_name,
+          attachment_key,
+          attachment_name,
+          attachment_type
+        ) => ({
+          run: async () => {
+            const id = reportSeq++;
+            const now = "2026-12-08 17:45:00";
+            reports.push({
+              id,
+              tracking_code,
+              type,
+              category,
+              subject,
+              description,
+              is_anonymous,
+              member_rut,
+              member_name,
+              attachment_key,
+              attachment_name,
+              attachment_type,
+              status: "recibido",
+              admin_response: null,
+              responded_by: null,
+              responded_at: null,
+              created_at: now,
+              updated_at: now
+            });
+            return { success: true, meta: { last_row_id: id } };
+          }
+        })
+      };
+    }
+    if (normalizedSql.startsWith("SELECT") && normalizedSql.includes("FROM reports WHERE tracking_code = ?")) {
+      return {
+        bind: (code) => ({
+          first: async () => reports.find((r) => r.tracking_code === code) || null
+        })
+      };
+    }
+    if (normalizedSql.startsWith("SELECT") && normalizedSql.includes("FROM reports WHERE id = ?")) {
+      return {
+        bind: (id) => ({
+          first: async () => reports.find((r) => r.id === id) || null
+        })
+      };
+    }
+    if (normalizedSql.includes("FROM reports WHERE member_rut = ?")) {
+      return {
+        bind: (rut) => ({
+          all: async () => ({
+            results: reports.filter((r) => r.member_rut === rut).reverse()
+          })
+        })
+      };
+    }
+    if (normalizedSql.includes("FROM reports ORDER BY")) {
+      return {
+        all: async () => ({ results: [...reports].reverse() })
+      };
+    }
+    if (normalizedSql.startsWith("UPDATE reports SET status = ?")) {
+      return {
+        bind: (status, admin_response, responded_by, responded_at, id) => ({
+          run: async () => {
+            const row = reports.find((r) => r.id === id);
+            if (row) {
+              row.status = status;
+              row.admin_response = admin_response;
+              row.responded_by = responded_by;
+              row.responded_at = responded_at;
+            }
+            return { success: true };
+          }
+        })
+      };
+    }
+    if (normalizedSql.startsWith("DELETE FROM reports WHERE id = ?")) {
+      return {
+        bind: (id) => ({
+          run: async () => {
+            const idx = reports.findIndex((r) => r.id === id);
+            if (idx >= 0) reports.splice(idx, 1);
+            return { success: true };
+          }
+        })
+      };
+    }
+
+    // NEWS
+    if (normalizedSql.startsWith("INSERT INTO news")) {
+      return {
+        bind: (
+          title,
+          category,
+          body,
+          pinned,
+          is_public,
+          attachment_key,
+          attachment_name,
+          attachment_type,
+          author_name
+        ) => ({
+          run: async () => {
+            const id = newsSeq++;
+            const now = "2026-12-08 17:50:00";
+            news.push({
+              id,
+              title,
+              category,
+              body,
+              pinned,
+              is_public,
+              attachment_key,
+              attachment_name,
+              attachment_type,
+              author_name,
+              created_at: now,
+              updated_at: now
+            });
+            return { success: true, meta: { last_row_id: id } };
+          }
+        })
+      };
+    }
+    if (normalizedSql.startsWith("SELECT") && normalizedSql.includes("FROM news WHERE id = ?")) {
+      return {
+        bind: (id) => ({
+          first: async () => news.find((n) => n.id === id) || null
+        })
+      };
+    }
+    if (normalizedSql.includes("FROM news WHERE is_public = 1")) {
+      return {
+        all: async () => ({
+          results: news
+            .filter((n) => n.is_public === 1)
+            .sort((a, b) => b.pinned - a.pinned || b.id - a.id)
+        })
+      };
+    }
+    if (normalizedSql.includes("FROM news ORDER BY")) {
+      return {
+        all: async () => ({
+          results: [...news].sort((a, b) => b.pinned - a.pinned || b.id - a.id)
+        })
+      };
+    }
+    if (normalizedSql.startsWith("UPDATE news SET title = ?")) {
+      return {
+        bind: (
+          title,
+          category,
+          body,
+          pinned,
+          is_public,
+          attachment_key,
+          attachment_name,
+          attachment_type,
+          id
+        ) => ({
+          run: async () => {
+            const row = news.find((n) => n.id === id);
+            if (row) {
+              Object.assign(row, {
+                title,
+                category,
+                body,
+                pinned,
+                is_public,
+                attachment_key,
+                attachment_name,
+                attachment_type
+              });
+            }
+            return { success: true };
+          }
+        })
+      };
+    }
+    if (normalizedSql.startsWith("DELETE FROM news WHERE id = ?")) {
+      return {
+        bind: (id) => ({
+          run: async () => {
+            const idx = news.findIndex((n) => n.id === id);
+            if (idx >= 0) news.splice(idx, 1);
+            return { success: true };
+          }
+        })
+      };
+    }
+
+    return basePrepare(sql);
+  };
+
+  return base;
+}
+
+test("canal de denuncias, sugerencias y mejoras con anonimato real, seguimiento, adjuntos y gestión directiva", async () => {
+  const DB = createFullCommunityMockD1();
+  DB.members.set("11111111-1", {
+    rut: "11111111-1",
+    employee_code: "gy00001",
+    full_name: "Manuel Rivera",
+    role: "admin",
+    active: 1,
+    password_hash: null,
+    created_at: "2026-12-08"
+  });
+  DB.members.set("22222222-2", {
+    rut: "22222222-2",
+    employee_code: "gy00002",
+    full_name: "María Soto",
+    role: "socio",
+    active: 1,
+    password_hash: null,
+    created_at: "2026-12-08"
+  });
+
+  const env = {
+    DB,
+    ASSETS: { fetch: () => new Response("public") }
+  };
+
+  const actAdmin = await worker.fetch(
+    new Request("https://example.test/api/auth/activate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rut: "11.111.111-1",
+        employeeCode: "gy00001",
+        password: "claveAdmin1",
+        confirmPassword: "claveAdmin1"
+      })
+    }),
+    env
+  );
+  const adminCookie = actAdmin.headers.get("Set-Cookie").split(";")[0];
+
+  const actSocio = await worker.fetch(
+    new Request("https://example.test/api/auth/activate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rut: "22.222.222-2",
+        employeeCode: "gy00002",
+        password: "claveSocio1",
+        confirmPassword: "claveSocio1"
+      })
+    }),
+    env
+  );
+  const socioCookie = actSocio.headers.get("Set-Cookie").split(";")[0];
+
+  // 1. Socio envía denuncia anónima con adjunto PDF
+  const samplePdfB64 = Buffer.from("%PDF-1.4-EVIDENCIA", "utf8").toString("base64");
+  const anonRes = await worker.fetch(
+    new Request("https://example.test/api/reports", {
+      method: "POST",
+      headers: { Cookie: socioCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "denuncia",
+        category: "seguridad",
+        subject: "Falta señalética en pasillo B",
+        description: "En el turno noche falta iluminación y demarcación en pasillo B de vulcanizado.",
+        isAnonymous: true,
+        attachment: {
+          name: "evidencia.pdf",
+          type: "application/pdf",
+          dataBase64: samplePdfB64
+        }
+      })
+    }),
+    env
+  );
+  assert.equal(anonRes.status, 201);
+  const anonData = await anonRes.json();
+  assert.match(anonData.report.trackingCode, /^S1-[A-Z0-9]{6}$/);
+  assert.equal(anonData.report.isAnonymous, true);
+  // Verificación de anonimato real en D1
+  assert.equal(DB.reports[0].member_rut, null);
+  assert.equal(DB.reports[0].member_name, null);
+
+  // 2. Socio envía sugerencia identificada
+  const sugRes = await worker.fetch(
+    new Request("https://example.test/api/reports", {
+      method: "POST",
+      headers: { Cookie: socioCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "mejora",
+        category: "beneficios",
+        subject: "Nuevo convenio dental en Maipú",
+        description: "Proponer un convenio dental cercano a plaza Maipú para socios y cargas.",
+        isAnonymous: false
+      })
+    }),
+    env
+  );
+  assert.equal(sugRes.status, 201);
+
+  // 3. En "Mis envíos" del socio solo aparece la identificada (la anónima no guarda RUT)
+  const myReportsRes = await worker.fetch(
+    new Request("https://example.test/api/reports", { headers: { Cookie: socioCookie } }),
+    env
+  );
+  assert.equal(myReportsRes.status, 200);
+  const myReports = (await myReportsRes.json()).reports;
+  assert.equal(myReports.length, 1);
+  assert.equal(myReports[0].type, "mejora");
+
+  // 4. Socio NO puede entrar a bandeja admin (403)
+  const forbidden = await worker.fetch(
+    new Request("https://example.test/api/admin/reports", { headers: { Cookie: socioCookie } }),
+    env
+  );
+  assert.equal(forbidden.status, 403);
+
+  // 5. Directiva lista casos y responde la denuncia anónima
+  const adminListRes = await worker.fetch(
+    new Request("https://example.test/api/admin/reports", { headers: { Cookie: adminCookie } }),
+    env
+  );
+  assert.equal(adminListRes.status, 200);
+  const adminList = await adminListRes.json();
+  assert.equal(adminList.summary.total, 2);
+  assert.equal(adminList.summary.denuncias, 1);
+
+  const patchRes = await worker.fetch(
+    new Request("https://example.test/api/admin/reports", {
+      method: "PATCH",
+      headers: { Cookie: adminCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: anonData.report.id,
+        status: "en_gestion",
+        adminResponse: "Ya notificamos al Comité Paritario para corregir la iluminación esta semana."
+      })
+    }),
+    env
+  );
+  assert.equal(patchRes.status, 200);
+
+  // 6. Socio consulta su código de seguimiento anónimo y ve la respuesta oficial
+  const trackRes = await worker.fetch(
+    new Request(`https://example.test/api/reports/track?code=${anonData.report.trackingCode}`, {
+      headers: { Cookie: socioCookie }
+    }),
+    env
+  );
+  assert.equal(trackRes.status, 200);
+  const tracked = (await trackRes.json()).report;
+  assert.equal(tracked.status, "en_gestion");
+  assert.match(tracked.adminResponse, /Comité Paritario/);
+  assert.equal(tracked.memberRut, null);
+
+  // 7. Adjunto protegido: requiere código o ser admin
+  const attDenied = await worker.fetch(
+    new Request(`https://example.test/api/reports/${anonData.report.id}/attachment`, {
+      headers: { Cookie: socioCookie }
+    }),
+    env
+  );
+  assert.equal(attDenied.status, 403);
+
+  const attAllowed = await worker.fetch(
+    new Request(
+      `https://example.test/api/reports/${anonData.report.id}/attachment?code=${anonData.report.trackingCode}`,
+      { headers: { Cookie: socioCookie } }
+    ),
+    env
+  );
+  assert.equal(attAllowed.status, 200);
+  assert.equal(await attAllowed.text(), "%PDF-1.4-EVIDENCIA");
+});
+
+test("gestor fácil de noticias (públicas y privadas), adjuntos protegidos e integración automática al Asistente IA", async () => {
+  const DB = createFullCommunityMockD1();
+  const indexBytes = Buffer.from(JSON.stringify(multiDocKnowledge), "utf8");
+  DB.docs.set("knowledge-index.json", {
+    doc_key: "knowledge-index.json",
+    content_type: "application/json",
+    byte_length: indexBytes.length,
+    chunks: [indexBytes.toString("base64")]
+  });
+
+  DB.members.set("11111111-1", {
+    rut: "11111111-1",
+    employee_code: "gy00001",
+    full_name: "Manuel Rivera",
+    role: "admin",
+    active: 1,
+    password_hash: null,
+    created_at: "2026-12-08"
+  });
+  DB.members.set("22222222-2", {
+    rut: "22222222-2",
+    employee_code: "gy00002",
+    full_name: "María Soto",
+    role: "socio",
+    active: 1,
+    password_hash: null,
+    created_at: "2026-12-08"
+  });
+
+  const env = {
+    DB,
+    AI: {
+      run: async (_model, payload) => {
+        const prompt = payload.messages.at(-1).content;
+        assert.match(prompt, /Asamblea Extraordinaria 19 de Diciembre/);
+        return { response: "La Asamblea Extraordinaria será el viernes 19 de diciembre [ref 1]." };
+      }
+    },
+    ASSETS: { fetch: () => new Response("public") }
+  };
+
+  const actAdmin = await worker.fetch(
+    new Request("https://example.test/api/auth/activate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rut: "11.111.111-1",
+        employeeCode: "gy00001",
+        password: "claveAdmin1",
+        confirmPassword: "claveAdmin1"
+      })
+    }),
+    env
+  );
+  const adminCookie = actAdmin.headers.get("Set-Cookie").split(";")[0];
+
+  const actSocio = await worker.fetch(
+    new Request("https://example.test/api/auth/activate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rut: "22.222.222-2",
+        employeeCode: "gy00002",
+        password: "claveSocio1",
+        confirmPassword: "claveSocio1"
+      })
+    }),
+    env
+  );
+  const socioCookie = actSocio.headers.get("Set-Cookie").split(";")[0];
+
+  // Socio no puede publicar noticias (403)
+  const socioPublish = await worker.fetch(
+    new Request("https://example.test/api/admin/news", {
+      method: "POST",
+      headers: { Cookie: socioCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Intento no autorizado",
+        category: "comunicado",
+        body: "Contenido de prueba de socio sin permiso."
+      })
+    }),
+    env
+  );
+  assert.equal(socioPublish.status, 403);
+
+  // Admin publica una noticia privada (solo socios) con PDF adjunto
+  const privPdf = Buffer.from("%PDF-1.4-ACTA-PRIVADA", "utf8").toString("base64");
+  const privRes = await worker.fetch(
+    new Request("https://example.test/api/admin/news", {
+      method: "POST",
+      headers: { Cookie: adminCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Asamblea Extraordinaria 19 de Diciembre",
+        category: "asamblea",
+        body: "Se cita a todos los socios el viernes 19 de diciembre a las 16:00 hrs en sede Maipú.",
+        pinned: true,
+        isPublic: false,
+        attachment: { name: "citacion.pdf", type: "application/pdf", dataBase64: privPdf }
+      })
+    }),
+    env
+  );
+  assert.equal(privRes.status, 201);
+  const privNews = (await privRes.json()).news;
+
+  // Admin publica una noticia pública con imagen adjunta
+  const pubImg = Buffer.from("FAKEPNGDATA", "utf8").toString("base64");
+  const pubRes = await worker.fetch(
+    new Request("https://example.test/api/admin/news", {
+      method: "POST",
+      headers: { Cookie: adminCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Torneo Deportivo Familiar Goodyear",
+        category: "actividad",
+        body: "Invitamos a toda la comunidad sindical al torneo deportivo de fin de año.",
+        pinned: false,
+        isPublic: true,
+        attachment: { name: "afiche.png", type: "image/png", dataBase64: pubImg }
+      })
+    }),
+    env
+  );
+  assert.equal(pubRes.status, 201);
+  const pubNews = (await pubRes.json()).news;
+
+  // Sin login: /api/public/news devuelve SOLO la noticia pública
+  const publicFeedRes = await worker.fetch(new Request("https://example.test/api/public/news"), env);
+  assert.equal(publicFeedRes.status, 200);
+  const publicFeed = (await publicFeedRes.json()).news;
+  assert.equal(publicFeed.length, 1);
+  assert.equal(publicFeed[0].title, "Torneo Deportivo Familiar Goodyear");
+
+  // Adjunto público es accesible sin login; adjunto privado exige login (401)
+  const pubAtt = await worker.fetch(
+    new Request(`https://example.test/api/news/${pubNews.id}/attachment`),
+    env
+  );
+  assert.equal(pubAtt.status, 200);
+  const privAttAnon = await worker.fetch(
+    new Request(`https://example.test/api/news/${privNews.id}/attachment`),
+    env
+  );
+  assert.equal(privAttAnon.status, 401);
+  const privAttSocio = await worker.fetch(
+    new Request(`https://example.test/api/news/${privNews.id}/attachment`, {
+      headers: { Cookie: socioCookie }
+    }),
+    env
+  );
+  assert.equal(privAttSocio.status, 200);
+
+  // Con login: /api/news devuelve ambas (la fijada primero)
+  const memberFeedRes = await worker.fetch(
+    new Request("https://example.test/api/news", { headers: { Cookie: socioCookie } }),
+    env
+  );
+  assert.equal(memberFeedRes.status, 200);
+  const memberFeed = (await memberFeedRes.json()).news;
+  assert.equal(memberFeed.length, 2);
+  assert.equal(memberFeed[0].id, privNews.id);
+
+  // Asistente IA encuentra automáticamente la noticia recién publicada en D1
+  const chatRes = await worker.fetch(
+    new Request("https://example.test/api/chat", {
+      method: "POST",
+      headers: { Cookie: socioCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question: "¿Cuándo es la Asamblea Extraordinaria de diciembre?",
+        history: [],
+        category: "comunicados"
+      })
+    }),
+    env
+  );
+  assert.equal(chatRes.status, 200);
+  const chatData = await chatRes.json();
+  assert.match(chatData.answer, /19 de diciembre/);
+  assert.equal(chatData.sources[0].docId, "noticias-recientes");
+
+  // Admin elimina la noticia y se limpia también su adjunto
+  const delRes = await worker.fetch(
+    new Request("https://example.test/api/admin/news", {
+      method: "DELETE",
+      headers: { Cookie: adminCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ id: privNews.id })
+    }),
+    env
+  );
+  assert.equal(delRes.status, 200);
+  assert.equal(DB.news.length, 1);
+});

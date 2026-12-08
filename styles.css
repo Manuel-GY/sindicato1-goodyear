@@ -597,6 +597,170 @@ dialog::backdrop { background: rgba(4,18,43,.72); backdrop-filter: blur(5px); }
 .admin-actions .admin-btn-danger { border-color: #f0cfd2; color: #a1262e; background: #fff8f8; }
 .admin-actions .admin-btn-danger:hover { border-color: #d03843; background: #fde8e8; color: #841820; }
 
+/* Public & Portal News / Comunicados */
+.public-news[hidden], #nav-public-news[hidden] { display: none !important; }
+.news-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.news-filters button { border: 1px solid var(--line); border-radius: 999px; background: white; color: #40506a; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.news-filters button:hover { border-color: var(--blue); color: var(--navy); }
+.news-filters button.active { background: var(--navy); border-color: var(--navy); color: white; }
+.news-feed { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.public-news-grid { grid-template-columns: repeat(3, 1fr); }
+.news-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.news-card:hover { border-color: #c2d2e6; box-shadow: 0 8px 22px rgba(9,44,103,.06); }
+.news-card.is-pinned { border-color: #e4c56a; background: linear-gradient(180deg, #fffdf6 0%, #ffffff 42%); }
+.news-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.news-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.news-pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.news-pill-urgente { background: #fdeaea; color: #a1262e; }
+.news-pill-asamblea { background: #e8f0fb; color: var(--navy); }
+.news-pill-beneficio { background: #e6f5ec; color: #1b6e3c; }
+.news-pill-actividad { background: #f3ecfe; color: #5f2ea6; }
+.news-pill-comunicado { background: #eef2f7; color: #364761; }
+.news-pill-pinned { background: #fef4dd; color: #8a5b00; }
+.news-pill-public { background: #e7f6fa; color: #0f6278; }
+.news-date { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.news-card h3 { margin: 0; font-family: "Manrope", sans-serif; font-size: 17px; color: var(--navy); line-height: 1.3; }
+.news-body { color: #3b4b63; font-size: 13.5px; line-height: 1.6; }
+.news-body p { margin: 0 0 8px; }
+.news-body p:last-child { margin-bottom: 0; }
+.news-attachment-wrap { margin-top: 2px; }
+.news-attachment-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.news-attachment-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 6px; background: #eef4fb; color: var(--navy); font-size: 12.5px; font-weight: 700; border: 1px solid #d1e0f2; }
+.news-attachment-link:hover { background: #e1ecf9; }
+.news-card-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid #edf1f6; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.news-empty { border: 1px dashed #cfd8e4; border-radius: 10px; padding: 24px; text-align: center; color: var(--muted); font-size: 13.5px; background: #fafbfd; }
+.news-divider-title { margin: 26px 0 12px; font-family: "Manrope", sans-serif; font-size: 16px; color: var(--navy); }
+
+/* Canal de Denuncias, Sugerencias y Mejoras */
+.canal-grid { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 16px; margin-bottom: 22px; align-items: start; }
+.canal-type-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.canal-type-btn {
+  border: 1.5px solid #d5dde7;
+  border-radius: 8px;
+  background: white;
+  color: #364761;
+  padding: 10px 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: all .15s ease;
+}
+.canal-type-btn:hover { border-color: var(--blue); color: var(--navy); }
+.canal-type-btn.active { border-color: var(--navy); background: var(--navy); color: white; }
+.canal-anon-box {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f4f7fb;
+  border: 1px solid #dce5f2;
+  cursor: pointer;
+}
+.canal-anon-box input { width: auto !important; margin-top: 2px; flex: 0 0 auto; }
+.canal-anon-box span { font-size: 12.5px; font-weight: 600; color: var(--navy); line-height: 1.4; }
+.canal-anon-box small { display: block; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.canal-receipt {
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #edf9f1;
+  border: 1px solid #b5e4c6;
+  color: #14532d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.canal-receipt-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: white;
+  border: 1px dashed #63bd85;
+}
+.canal-receipt-code strong { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; color: var(--navy); letter-spacing: .8px; }
+.canal-receipt-code button { border: 1px solid #b5e4c6; border-radius: 5px; background: #edf9f1; color: #14532d; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.canal-receipt-code button:hover { background: #daf3e2; }
+.report-list { display: flex; flex-direction: column; gap: 12px; }
+.report-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.report-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.report-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.type-pill-denuncia { background: #fdeaea; color: #a1262e; }
+.type-pill-sugerencia { background: #e8f0fb; color: var(--navy); }
+.type-pill-mejora { background: #e6f5ec; color: #1b6e3c; }
+.status-pill-recibido { background: #fef4dd; color: #8a5b00; }
+.status-pill-en_revision { background: #e8f0fb; color: #1f4f99; }
+.status-pill-en_gestion { background: #f3ecfe; color: #5f2ea6; }
+.status-pill-resuelto { background: #e6f5ec; color: #1b6e3c; }
+.status-pill-cerrado { background: #edf0f4; color: #52627a; }
+.report-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; color: var(--navy); background: #f1f5fb; padding: 3px 8px; border-radius: 5px; }
+.report-card h3 { margin: 0; font-family: "Manrope", sans-serif; font-size: 16px; color: var(--navy); }
+.report-desc { margin: 0; font-size: 13.5px; color: #3b4b63; line-height: 1.55; white-space: pre-line; }
+.report-meta { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+.report-response {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f4f8fd;
+  border-left: 3px solid var(--blue);
+  font-size: 13px;
+  color: #273852;
+  line-height: 1.5;
+}
+.report-response-head { font-size: 11.5px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+.report-response p { margin: 0; white-space: pre-line; }
+
+/* Admin Subtabs & Management */
+.admin-subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.admin-subtabs button {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid #d5dde7;
+  border-radius: 8px;
+  background: white;
+  color: #3d4d65;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.admin-subtabs button:hover { border-color: var(--blue); color: var(--navy); }
+.admin-subtabs button.active { background: var(--navy); border-color: var(--navy); color: white; }
+.admin-subtab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: var(--navy-dark); font-size: 11px; font-weight: 800; }
+.admin-summary-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.admin-summary-pills span { padding: 5px 11px; border-radius: 999px; background: #f2f5fa; border: 1px solid #dde5f0; font-size: 12px; font-weight: 700; color: var(--navy); }
+.admin-check-row { display: flex; flex-wrap: wrap; gap: 14px; }
+.admin-check-inline { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 8px; font-size: 12.5px !important; font-weight: 600 !important; color: #364761 !important; cursor: pointer; }
+.admin-check-inline input { width: auto !important; }
+.admin-report-form { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid #edf1f6; }
+.admin-report-form-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.admin-report-form select { height: 36px; border: 1px solid #d5dde7; border-radius: 6px; padding: 0 10px; font-size: 12.5px; background: white; }
+.admin-report-form textarea { width: 100%; border: 1px solid #d5dde7; border-radius: 6px; padding: 8px 10px; font-size: 13px; background: white; }
+.admin-secondary-btn { height: 36px; padding: 0 12px; border: 1px solid #cfd8e4; border-radius: 6px; background: white; color: #3d4d65; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.admin-secondary-btn:hover { border-color: var(--blue); color: var(--navy); }
+
 /* Floating Animated Union Logo AI Assistant Widget */
 .ai-widget-root {
   position: fixed;
@@ -890,7 +1054,7 @@ dialog::backdrop { background: rgba(4,18,43,.72); backdrop-filter: blur(5px); }
   footer { padding: 0 32px; }
   .portal-topbar { padding: 10px 18px; }
   .portal-nav { padding: 8px 18px; }
-  .dash-grid { grid-template-columns: repeat(2, 1fr); }
+  .dash-grid, .public-news-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 760px) {
@@ -931,7 +1095,9 @@ dialog::backdrop { background: rgba(4,18,43,.72); backdrop-filter: blur(5px); }
   .admin-card input,
   .admin-card select,
   .admin-card textarea,
-  .admin-toolbar input {
+  .admin-toolbar input,
+  .admin-report-form select,
+  .admin-report-form textarea {
     font-size: 16px;
   }
   .login-form input[type="text"], .login-form input[type="password"] { height: 44px; }
@@ -966,7 +1132,8 @@ dialog::backdrop { background: rgba(4,18,43,.72); backdrop-filter: blur(5px); }
   .portal-welcome { padding: 20px 18px; gap: 16px; }
   .portal-welcome-actions { width: 100%; }
   .portal-welcome-actions .button { width: 100%; }
-  .dash-grid, .resource-grid, .admin-grid, .admin-name-row { grid-template-columns: 1fr; }
+  .dash-grid, .resource-grid, .admin-grid, .admin-name-row, .news-feed, .public-news-grid, .canal-grid { grid-template-columns: 1fr; }
+  .canal-type-group { grid-template-columns: 1fr; }
   .turnos-iframe { height: 380px; }
   .ai-widget-root { right: 12px; bottom: 12px; gap: 10px; }
   .ai-fab { width: 62px; height: 62px; }

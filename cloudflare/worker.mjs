@@ -3,6 +3,17 @@ import {
   handleAdminMembersRoute,
   handleAuthRoute
 } from "./auth.mjs";
+import {
+  handleAdminNewsRoute,
+  handleAdminReportsRoute,
+  handleMemberNewsRoute,
+  handleMemberReportsRoute,
+  handleNewsAttachmentRoute,
+  handlePublicNewsRoute,
+  handleReportAttachmentRoute,
+  handleTrackReportRoute,
+  loadNewsKnowledgeChunks
+} from "./community.mjs";
 
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const STOP = new Set(
@@ -96,8 +107,12 @@ const SYNONYMS = {
   estatuto: ["estatutos", "reglamento", "normativa", "cuota"],
   asamblea: ["asambleas", "acta", "actas", "citacion", "reunion", "comunicado", "comunicados"],
   asambleas: ["asamblea", "acta", "actas", "citacion", "comunicados"],
-  comunicado: ["comunicados", "acta", "actas", "asamblea", "noticia", "aviso"],
-  comunicados: ["comunicado", "acta", "actas", "asamblea", "citacion"],
+  comunicado: ["comunicados", "acta", "actas", "asamblea", "noticia", "noticias", "aviso", "novedad"],
+  comunicados: ["comunicado", "acta", "actas", "asamblea", "citacion", "noticia", "noticias"],
+  noticia: ["noticias", "comunicado", "comunicados", "aviso", "asamblea", "novedad"],
+  noticias: ["noticia", "comunicado", "comunicados", "aviso", "asamblea", "novedades"],
+  denuncia: ["denuncias", "reclamo", "sugerencia", "mejora", "canal", "directiva"],
+  sugerencia: ["sugerencias", "mejora", "mejoras", "denuncia", "propuesta", "canal"],
   afiliacion: ["afiliarme", "afiliar", "socio", "incorporacion", "inscribirme", "unirme"],
   afiliarme: ["afiliacion", "socio", "incorporacion", "unirme"],
   socio: ["socios", "afiliacion", "acreditado", "miembro"],
@@ -530,22 +545,52 @@ async function loadDocumentFromD1(db, key) {
   };
 }
 
+async function mergeDynamicNewsIntoKnowledge(data, env) {
+  if (!data || Array.isArray(data) || !Array.isArray(data.chunks) || !env?.DB) {
+    return data;
+  }
+  const newsChunks = await loadNewsKnowledgeChunks(env.DB);
+  if (!newsChunks.length) return data;
+  const baseDocs = Array.isArray(data.documents) ? data.documents : [];
+  return {
+    ...data,
+    documents: [
+      ...baseDocs,
+      {
+        docId: "noticias-recientes",
+        title: "Noticias y comunicados recientes",
+        category: "comunicados",
+        portalSection: "comunicados",
+        sourceType: "news",
+        chunks: newsChunks.length
+      }
+    ],
+    chunks: [...data.chunks, ...newsChunks]
+  };
+}
+
 async function loadKnowledgeFromEnv(env) {
+  let loaded = null;
   if (env.DOCUMENTS && typeof env.DOCUMENTS.get === "function") {
     const multiDoc = await env.DOCUMENTS.get("knowledge-index.json");
-    if (multiDoc) return multiDoc.json();
-    const legacyContract = await env.DOCUMENTS.get("contrato-texto.json");
-    if (legacyContract) return legacyContract.json();
-  }
-
-  if (env.DB) {
-    const doc = await loadDocumentFromD1(env.DB, "knowledge-index.json");
-    if (doc) {
-      return JSON.parse(new TextDecoder().decode(doc.bytes));
+    if (multiDoc) loaded = await multiDoc.json();
+    if (!loaded) {
+      const legacyContract = await env.DOCUMENTS.get("contrato-texto.json");
+      if (legacyContract) loaded = await legacyContract.json();
     }
   }
 
-  throw new Error("Knowledge index unavailable");
+  if (!loaded && env.DB) {
+    const doc = await loadDocumentFromD1(env.DB, "knowledge-index.json");
+    if (doc) {
+      loaded = JSON.parse(new TextDecoder().decode(doc.bytes));
+    }
+  }
+
+  if (!loaded) {
+    throw new Error("Knowledge index unavailable");
+  }
+  return mergeDynamicNewsIntoKnowledge(loaded, env);
 }
 
 export async function handleKnowledgeSummary(env) {
@@ -613,6 +658,20 @@ async function verifySupabaseMember(request, env) {
   return response.ok;
 }
 
+async function resolveAuthenticatedMember(request, env) {
+  const hasD1Auth = Boolean(env.DB);
+  const hasSupabaseAuth = Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY);
+  let member = null;
+  if (hasD1Auth) {
+    member = await getAuthenticatedMember(request, env).catch(() => null);
+  }
+  if (!member && hasSupabaseAuth) {
+    const ok = await verifySupabaseMember(request, env).catch(() => false);
+    if (ok) member = { rut: "supabase", fullName: "Socio", role: "socio" };
+  }
+  return member;
+}
+
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
@@ -621,10 +680,29 @@ export default {
       return handleAuthRoute(request, env);
     }
 
+    if (path === "/api/public/news") {
+      return handlePublicNewsRoute(request, env);
+    }
+
+    const newsAttachmentMatch = path.match(/^\/api\/news\/(\d+)\/attachment$/);
+    if (newsAttachmentMatch) {
+      return handleNewsAttachmentRoute(request, env, newsAttachmentMatch[1], () =>
+        resolveAuthenticatedMember(request, env)
+      );
+    }
+
+    const reportAttachmentMatch = path.match(/^\/api\/reports\/(\d+)\/attachment$/);
+
     const isProtected =
       path === "/api/chat" ||
       path === "/api/knowledge" ||
       path === "/api/admin/members" ||
+      path === "/api/news" ||
+      path === "/api/admin/news" ||
+      path === "/api/reports" ||
+      path === "/api/reports/track" ||
+      path === "/api/admin/reports" ||
+      Boolean(reportAttachmentMatch) ||
       path.startsWith("/assets/") ||
       path.startsWith("/api/documents/");
 
@@ -642,14 +720,7 @@ export default {
         );
       }
 
-      let member = null;
-      if (hasD1Auth) {
-        member = await getAuthenticatedMember(request, env).catch(() => null);
-      }
-      if (!member && hasSupabaseAuth) {
-        const ok = await verifySupabaseMember(request, env).catch(() => false);
-        if (ok) member = { rut: "supabase", fullName: "Socio", role: "socio" };
-      }
+      const member = await resolveAuthenticatedMember(request, env);
 
       if (!member) {
         return Response.json(
@@ -666,6 +737,30 @@ export default {
           );
         }
         return handleAdminMembersRoute(request, env, member);
+      }
+
+      if (path === "/api/news") {
+        return handleMemberNewsRoute(request, env);
+      }
+
+      if (path === "/api/admin/news") {
+        return handleAdminNewsRoute(request, env, member);
+      }
+
+      if (path === "/api/reports") {
+        return handleMemberReportsRoute(request, env, member);
+      }
+
+      if (path === "/api/reports/track") {
+        return handleTrackReportRoute(request, env);
+      }
+
+      if (path === "/api/admin/reports") {
+        return handleAdminReportsRoute(request, env, member);
+      }
+
+      if (reportAttachmentMatch) {
+        return handleReportAttachmentRoute(request, env, reportAttachmentMatch[1], member);
       }
 
       if (path === "/api/chat") {

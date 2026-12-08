@@ -22,6 +22,9 @@ const authDesc = document.querySelector("#auth-desc");
 const passwordLabel = document.querySelector("#password-label");
 const authSubmit = document.querySelector("#auth-submit");
 const navLoginBtn = document.querySelector(".nav-login");
+const publicNewsSection = document.querySelector("#noticias");
+const publicNewsGrid = document.querySelector("#public-news-grid");
+const navPublicNews = document.querySelector("#nav-public-news");
 
 const aiWidgetRoot = document.querySelector("#ai-widget-root");
 const aiDrawer = document.querySelector("#ai-drawer");
@@ -65,6 +68,196 @@ function escapeHtml(value) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+const NEWS_CATEGORY_LABELS = {
+  urgente: "Urgente",
+  asamblea: "Asamblea",
+  beneficio: "Beneficio",
+  actividad: "Actividad",
+  comunicado: "Comunicado"
+};
+
+const REPORT_TYPE_LABELS = {
+  denuncia: "Denuncia",
+  sugerencia: "Sugerencia",
+  mejora: "Propuesta de mejora"
+};
+
+const REPORT_CATEGORY_LABELS = {
+  seguridad: "Seguridad / Planta",
+  turnos: "Turnos y jornada",
+  beneficios: "Beneficios y convenios",
+  trato_laboral: "Trato laboral / Ley Karin",
+  gestion_sindical: "Gestión sindical",
+  otro: "Otro"
+};
+
+const REPORT_STATUS_LABELS = {
+  recibido: "Recibido",
+  en_revision: "En revisión",
+  en_gestion: "En gestión",
+  resuelto: "Resuelto",
+  cerrado: "Cerrado"
+};
+
+const ALLOWED_UPLOAD_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf"
+]);
+
+function formatDateShort(raw) {
+  if (!raw) return "";
+  const normalized = String(raw).includes("T") ? raw : `${String(raw).replace(" ", "T")}Z`;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) return String(raw).slice(0, 10);
+  return date.toLocaleDateString("es-CL", {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  });
+}
+
+function formatParagraphsHtml(text) {
+  return String(text || "")
+    .split(/\r?\n\s*\r?\n|\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => `<p>${escapeHtml(line)}</p>`)
+    .join("");
+}
+
+function readFileAsAttachment(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      resolve(null);
+      return;
+    }
+    if (!ALLOWED_UPLOAD_TYPES.has(file.type)) {
+      reject(new Error("Formato no permitido. Adjunta una imagen (JPG, PNG, WEBP) o un PDF."));
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      reject(new Error("El archivo adjunto supera el máximo de 2 MB."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      const idx = result.indexOf(",");
+      resolve({
+        name: file.name,
+        type: file.type,
+        dataBase64: idx >= 0 ? result.slice(idx + 1) : result
+      });
+    };
+    reader.onerror = () => reject(new Error("No se pudo leer el archivo seleccionado."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function buildNewsCardElement(item, options = {}) {
+  const { showAdminControls = false, onEdit = null, onTogglePin = null, onDelete = null } = options;
+  const card = document.createElement("article");
+  card.className = `news-card${item.pinned ? " is-pinned" : ""}`;
+
+  const catLabel = NEWS_CATEGORY_LABELS[item.category] || "Comunicado";
+  const pinnedPill = item.pinned ? '<span class="news-pill news-pill-pinned">Fijada</span>' : "";
+  const publicPill =
+    showAdminControls && item.isPublic
+      ? '<span class="news-pill news-pill-public">Sitio público</span>'
+      : "";
+
+  let attachmentHtml = "";
+  if (item.hasAttachment && item.attachmentUrl) {
+    if (String(item.attachmentType || "").startsWith("image/")) {
+      attachmentHtml = `
+        <div class="news-attachment-wrap">
+          <a href="${escapeHtml(item.attachmentUrl)}" target="_blank" rel="noopener">
+            <img class="news-attachment-img" src="${escapeHtml(item.attachmentUrl)}" alt="${escapeHtml(item.attachmentName || item.title)}" loading="lazy" />
+          </a>
+        </div>
+      `;
+    } else {
+      attachmentHtml = `
+        <div class="news-attachment-wrap">
+          <a class="news-attachment-link" href="${escapeHtml(item.attachmentUrl)}" target="_blank" rel="noopener">
+            Abrir adjunto: ${escapeHtml(item.attachmentName || "Documento PDF")} ↗
+          </a>
+        </div>
+      `;
+    }
+  }
+
+  card.innerHTML = `
+    <div class="news-card-head">
+      <div class="news-pills">
+        <span class="news-pill news-pill-${escapeHtml(item.category || "comunicado")}">${escapeHtml(catLabel)}</span>
+        ${pinnedPill}
+        ${publicPill}
+      </div>
+      <span class="news-date">${escapeHtml(formatDateShort(item.createdAt))}</span>
+    </div>
+    <h3>${escapeHtml(item.title)}</h3>
+    <div class="news-body">${formatParagraphsHtml(item.body)}</div>
+    ${attachmentHtml}
+    <div class="news-card-foot">
+      <span>Publicado por ${escapeHtml(item.authorName || "Directiva Sindical")}</span>
+      <div class="admin-actions" data-news-actions></div>
+    </div>
+  `;
+
+  const actionsWrap = card.querySelector("[data-news-actions]");
+  if (showAdminControls && actionsWrap) {
+    if (onTogglePin) {
+      const pinBtn = document.createElement("button");
+      pinBtn.type = "button";
+      pinBtn.textContent = item.pinned ? "Desfijar" : "Fijar arriba";
+      pinBtn.addEventListener("click", () => onTogglePin(item));
+      actionsWrap.appendChild(pinBtn);
+    }
+    if (onEdit) {
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.textContent = "Editar";
+      editBtn.addEventListener("click", () => onEdit(item));
+      actionsWrap.appendChild(editBtn);
+    }
+    if (onDelete) {
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "admin-btn-danger";
+      delBtn.textContent = "Eliminar";
+      delBtn.addEventListener("click", () => onDelete(item));
+      actionsWrap.appendChild(delBtn);
+    }
+  }
+  return card;
+}
+
+async function loadPublicNews() {
+  if (!publicNewsSection || !publicNewsGrid) return;
+  try {
+    const response = await fetch("api/public/news");
+    if (!response.ok) return;
+    const data = await response.json();
+    const list = Array.isArray(data.news) ? data.news : [];
+    if (!list.length) {
+      publicNewsSection.hidden = true;
+      if (navPublicNews) navPublicNews.hidden = true;
+      return;
+    }
+    publicNewsGrid.innerHTML = "";
+    list.slice(0, 6).forEach((item) => {
+      publicNewsGrid.appendChild(buildNewsCardElement(item));
+    });
+    publicNewsSection.hidden = false;
+    if (navPublicNews) navPublicNews.hidden = false;
+  } catch {
+    // Ignore public news fetch error
+  }
 }
 
 function closeMobileNav() {
@@ -372,10 +565,10 @@ const portalTemplates = {
               <svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4Z"/><path d="M9 12l2 2 4-4"/></svg>
             </span>
             <div class="dash-body">
-              <h3>Socios (Admin)</h3>
-              <p>Habilita socios, carga nóminas desde Excel/CSV, edita nombres o resetea claves.</p>
+              <h3>Panel Directiva (Admin)</h3>
+              <p>Gestiona socios, responde denuncias y sugerencias, y publica noticias al instante.</p>
             </div>
-            <span class="dash-arrow">Abrir →</span>
+            <span class="dash-arrow">Abrir panel →</span>
           </button>
         `
         : "";
@@ -431,10 +624,21 @@ const portalTemplates = {
             <svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4V4Z"/></svg>
           </span>
           <div class="dash-body">
-            <h3>Comunicados y actividades</h3>
-            <p>Asambleas, citaciones, charlas mensuales, torneos deportivos y actividades familiares.</p>
+            <h3>Noticias y comunicados</h3>
+            <p>Últimas novedades de la directiva, citaciones a asambleas, charlas y actividades.</p>
           </div>
-          <span class="dash-arrow">Ver comunicados →</span>
+          <span class="dash-arrow">Ver noticias →</span>
+        </button>
+
+        <button type="button" class="dash-card" data-goto-section="canal">
+          <span class="dash-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+          </span>
+          <div class="dash-body">
+            <h3>Denuncias, sugerencias y mejoras</h3>
+            <p>Envía un caso confidencial o anónimo con código de seguimiento directo a la directiva.</p>
+          </div>
+          <span class="dash-arrow">Abrir canal →</span>
         </button>
 
         <button type="button" class="dash-card" data-goto-section="contactos">
@@ -512,33 +716,116 @@ const portalTemplates = {
     </div>
     <p class="portal-ai-hint">¿Te quedaron dudas sobre montos exactos, fechas o requisitos? Haz clic en el <strong>logo animado del Asistente IA</strong> en la esquina inferior derecha.</p>
   `,
-  comunicados: `
+  comunicados: () => {
+    const isAdmin = currentMember?.role === "admin";
+    const publishBtn = isAdmin
+      ? '<button type="button" class="turnos-download-btn" id="portal-quick-publish-news">+ Publicar noticia</button>'
+      : "";
+    return `
+      <div class="portal-section-head">
+        <div>
+          <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
+          <h2>Noticias y comunicados</h2>
+          <p class="portal-subtitle">Novedades oficiales publicadas por la directiva sindical</p>
+        </div>
+        ${publishBtn}
+      </div>
+      <div class="news-filters" id="news-filters" role="tablist" aria-label="Filtrar noticias">
+        <button type="button" class="active" data-news-cat="all">Todas</button>
+        <button type="button" data-news-cat="urgente">Urgente</button>
+        <button type="button" data-news-cat="asamblea">Asamblea</button>
+        <button type="button" data-news-cat="beneficio">Beneficio</button>
+        <button type="button" data-news-cat="actividad">Actividad</button>
+        <button type="button" data-news-cat="comunicado">Comunicado</button>
+      </div>
+      <p class="admin-feedback" id="news-feedback" role="status"></p>
+      <div class="news-feed" id="portal-news-feed">
+        <div class="news-empty">Cargando noticias y comunicados...</div>
+      </div>
+
+      <h3 class="news-divider-title">Documentos y accesos permanentes</h3>
+      <div class="resource-grid">
+        <article class="resource-card">
+          <h3>Contrato Colectivo 2025–2028</h3>
+          <p>Texto vigente disponible para consulta directa y descarga en PDF exclusivo para socios acreditados.</p>
+          <a href="assets/contrato-colectivo-2025-2028.pdf" target="_blank" rel="noopener">Abrir Contrato PDF ↗</a>
+        </article>
+        <article class="resource-card">
+          <h3>Rol de turnos 2027 (Sistema 6x2)</h3>
+          <p>Calendario anual oficial listo para revisar en pantalla o descargar en PDF desde celular o computador.</p>
+          <button type="button" class="resource-action" data-goto-section="turnos">Ir a Rol de turnos →</button>
+        </article>
+      </div>
+      <p class="portal-ai-hint">¿Buscas un tema puntual dentro del contrato o de las noticias recientes? Consúltalo en el <strong>Asistente IA</strong> en la esquina inferior derecha.</p>
+    `;
+  },
+  canal: `
     <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
-    <h2>Comunicados y actas</h2>
-    <p class="portal-subtitle">Información oficial de la directiva sindical</p>
-    <div class="resource-grid">
-      <article class="resource-card">
-        <h3>Contrato Colectivo 2025–2028</h3>
-        <p>Texto vigente disponible para consulta directa y descarga en PDF exclusivo para socios acreditados.</p>
-        <a href="assets/contrato-colectivo-2025-2028.pdf" target="_blank" rel="noopener">Abrir Contrato PDF ↗</a>
-      </article>
-      <article class="resource-card">
-        <h3>Asambleas y citaciones</h3>
-        <p>Las fechas, tablas y acuerdos de asambleas ordinarias y extraordinarias se difunden a través de la directiva sindical (<strong>sindicatogy@gmail.com</strong>).</p>
-        <button type="button" class="resource-action" data-goto-section="contactos">Ver canales oficiales →</button>
-      </article>
-      <article class="resource-card">
-        <h3>Charlas y actividades comunitarias</h3>
-        <p>El sindicato organiza charlas mensuales sobre contingencia y desarrollo personal/profesional, torneos deportivos y eventos recreativos para socios y sus familias.</p>
-        <a href="mailto:sindicatogy@gmail.com?subject=Consulta%20Actividades%20y%20Charlas">Consultar próximas fechas por correo →</a>
-      </article>
-      <article class="resource-card">
-        <h3>Rol de turnos 2027 (Sistema 6x2)</h3>
-        <p>Calendario anual oficial listo para revisar en pantalla o descargar en PDF desde celular o computador.</p>
-        <button type="button" class="resource-action" data-goto-section="turnos">Ir a Rol de turnos →</button>
-      </article>
+    <h2>Canal de denuncias, sugerencias y mejoras</h2>
+    <p class="portal-subtitle">Espacio confidencial exclusivo para socios acreditados. Puedes identificarte o enviar de forma 100% anónima.</p>
+
+    <div class="canal-grid">
+      <form class="admin-card" id="canal-form">
+        <h3>Nuevo envío a la Directiva</h3>
+        <div class="canal-type-group" id="canal-type-group" role="radiogroup" aria-label="Tipo de envío">
+          <button type="button" class="canal-type-btn active" data-report-type="denuncia">Denuncia</button>
+          <button type="button" class="canal-type-btn" data-report-type="sugerencia">Sugerencia</button>
+          <button type="button" class="canal-type-btn" data-report-type="mejora">Propuesta de mejora</button>
+        </div>
+        <label>
+          Área o tema
+          <select id="canal-category" required>
+            <option value="seguridad">Seguridad / Planta</option>
+            <option value="trato_laboral">Trato laboral / Ley Karin</option>
+            <option value="turnos">Turnos y jornada</option>
+            <option value="beneficios">Beneficios y convenios</option>
+            <option value="gestion_sindical">Gestión sindical</option>
+            <option value="otro">Otro</option>
+          </select>
+        </label>
+        <label>
+          Asunto breve
+          <input id="canal-subject" type="text" minlength="3" maxlength="140" placeholder="Ej. Mejora en iluminación sector vulcanizado" required />
+        </label>
+        <label>
+          Detalle completo
+          <textarea id="canal-description" rows="5" minlength="10" maxlength="3000" placeholder="Describe qué ocurrió, cuándo, dónde o cuál es tu propuesta concreta..." required></textarea>
+        </label>
+        <label>
+          Adjuntar respaldo opcional (foto JPG/PNG/WEBP o PDF, máx. 2 MB)
+          <input id="canal-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+        </label>
+        <label class="canal-anon-box">
+          <input id="canal-anonymous" type="checkbox" />
+          <span>
+            Enviar de forma anónima
+            <small>No se guardará tu RUT ni tu nombre en la base de datos. Recibirás un código de seguimiento para ver la respuesta de la directiva.</small>
+          </span>
+        </label>
+        <p class="admin-feedback" id="canal-feedback" role="status"></p>
+        <div class="canal-receipt" id="canal-receipt" hidden></div>
+        <button type="submit" class="admin-primary-btn" id="canal-submit">Enviar al sindicato</button>
+      </form>
+
+      <div class="admin-card">
+        <h3>Seguimiento por código</h3>
+        <p class="admin-hint">Si enviaste una denuncia anónima (o quieres revisar un folio puntual), ingresa el código entregado al enviar.</p>
+        <form id="canal-track-form" style="display:flex;flex-direction:column;gap:10px;">
+          <label>
+            Código de seguimiento
+            <input id="canal-track-input" type="text" placeholder="Ej. S1-AB12CD" required />
+          </label>
+          <button type="submit" class="admin-primary-btn">Consultar estado</button>
+        </form>
+        <p class="admin-feedback" id="canal-track-feedback" role="status"></p>
+        <div id="canal-track-result"></div>
+      </div>
     </div>
-    <p class="portal-ai-hint">¿Buscas un tema puntual dentro del contrato o del sindicato? Consúltalo en el <strong>Asistente IA</strong> en la esquina inferior derecha.</p>
+
+    <h3 class="news-divider-title">Mis envíos identificados</h3>
+    <div class="report-list" id="canal-my-reports">
+      <div class="news-empty">Cargando tus envíos...</div>
+    </div>
   `,
   contactos: `
     <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
@@ -605,75 +892,168 @@ const portalTemplates = {
   `,
   admin: `
     <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
-    <h2>Gestión de socios</h2>
-    <p class="portal-subtitle">Habilita socios con su RUT, código interno Goodyear, nombre y apellido.</p>
-    <div class="admin-grid">
-      <form class="admin-card" id="admin-add-form">
-        <h3>Agregar socio individual</h3>
-        <label>
-          RUT chileno
-          <input id="admin-rut" type="text" placeholder="12.345.678-9" required />
-        </label>
-        <label>
-          Código interno GY
-          <input id="admin-code" type="text" placeholder="Ej. ac12345" required />
-        </label>
-        <div class="admin-name-row">
+    <h2>Panel de Directiva</h2>
+    <p class="portal-subtitle">Administra el padrón de socios, responde denuncias y sugerencias, y publica noticias al instante.</p>
+
+    <div class="admin-subtabs" id="admin-subtabs" role="tablist" aria-label="Secciones de administración">
+      <button type="button" class="active" data-admin-tab="socios" role="tab" aria-selected="true">Padrón de socios</button>
+      <button type="button" data-admin-tab="canal" role="tab" aria-selected="false">
+        Denuncias y sugerencias
+        <span class="admin-subtab-count" id="admin-reports-pending-badge" hidden>0</span>
+      </button>
+      <button type="button" data-admin-tab="noticias" role="tab" aria-selected="false">Publicar noticias</button>
+    </div>
+
+    <div id="admin-pane-socios">
+      <div class="admin-grid">
+        <form class="admin-card" id="admin-add-form">
+          <h3>Agregar socio individual</h3>
           <label>
-            Nombre
-            <input id="admin-first-name" type="text" placeholder="Ej. Juan" required />
+            RUT chileno
+            <input id="admin-rut" type="text" placeholder="12.345.678-9" required />
           </label>
           <label>
-            Apellido
-            <input id="admin-last-name" type="text" placeholder="Ej. Pérez" required />
+            Código interno GY
+            <input id="admin-code" type="text" placeholder="Ej. ac12345" required />
+          </label>
+          <div class="admin-name-row">
+            <label>
+              Nombre
+              <input id="admin-first-name" type="text" placeholder="Ej. Juan" required />
+            </label>
+            <label>
+              Apellido
+              <input id="admin-last-name" type="text" placeholder="Ej. Pérez" required />
+            </label>
+          </div>
+          <label>
+            Rol
+            <select id="admin-role">
+              <option value="socio">Socio</option>
+              <option value="admin">Directiva (Admin)</option>
+            </select>
+          </label>
+          <button type="submit" class="admin-primary-btn">Guardar socio</button>
+        </form>
+        <form class="admin-card" id="admin-bulk-form">
+          <h3>Carga masiva (desde Excel / CSV)</h3>
+          <p class="admin-hint">Sube un archivo <code>.csv</code> o pega filas desde Excel: <code>RUT, Código GY, Nombre, Apellido</code></p>
+          <label class="admin-file-label">
+            Cargar archivo CSV (opcional)
+            <input id="admin-csv-file" type="file" accept=".csv,.txt" />
+          </label>
+          <textarea id="admin-bulk-text" rows="5" placeholder="12.345.678-5, ac10201, María, Soto&#10;15.678.901-k, ac10202, Carlos, Muñoz" required></textarea>
+          <button type="submit" class="admin-primary-btn">Importar socios</button>
+        </form>
+      </div>
+      <div class="admin-toolbar">
+        <input id="admin-search" type="search" placeholder="Buscar socio por nombre, RUT o código GY..." aria-label="Buscar socio" />
+        <span class="admin-stats" id="admin-stats"></span>
+      </div>
+      <p class="admin-feedback" id="admin-feedback" role="status"></p>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Nombre y apellido</th>
+              <th>RUT</th>
+              <th>Código GY</th>
+              <th>Estado</th>
+              <th>Clave</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="admin-members-body">
+            <tr><td colspan="6">Cargando padrón de socios...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="admin-pane-canal" hidden>
+      <div class="admin-summary-pills" id="admin-reports-summary"></div>
+      <div class="admin-toolbar">
+        <select id="admin-reports-type-filter" aria-label="Filtrar por tipo">
+          <option value="">Todos los tipos</option>
+          <option value="denuncia">Solo denuncias</option>
+          <option value="sugerencia">Solo sugerencias</option>
+          <option value="mejora">Solo propuestas de mejora</option>
+        </select>
+        <select id="admin-reports-status-filter" aria-label="Filtrar por estado">
+          <option value="">Todos los estados</option>
+          <option value="recibido">Recibido</option>
+          <option value="en_revision">En revisión</option>
+          <option value="en_gestion">En gestión</option>
+          <option value="resuelto">Resuelto</option>
+          <option value="cerrado">Cerrado</option>
+        </select>
+        <button type="button" class="admin-secondary-btn" id="admin-reports-refresh">Actualizar lista</button>
+      </div>
+      <p class="admin-feedback" id="admin-reports-feedback" role="status"></p>
+      <div class="report-list" id="admin-reports-list">
+        <div class="news-empty">Cargando casos recibidos...</div>
+      </div>
+    </div>
+
+    <div id="admin-pane-noticias" hidden>
+      <form class="admin-card" id="admin-news-form" style="margin-bottom:18px;">
+        <h3 id="admin-news-form-title">Publicar nueva noticia o comunicado</h3>
+        <input type="hidden" id="admin-news-id" value="" />
+        <div class="admin-name-row">
+          <label>
+            Título
+            <input id="admin-news-title" type="text" minlength="3" maxlength="160" placeholder="Ej. Citación Asamblea Ordinaria — Viernes 19" required />
+          </label>
+          <label>
+            Categoría
+            <select id="admin-news-category">
+              <option value="comunicado">Comunicado oficial</option>
+              <option value="urgente">Aviso urgente</option>
+              <option value="asamblea">Asamblea / Citación</option>
+              <option value="beneficio">Beneficio / Convenio</option>
+              <option value="actividad">Actividad / Charla</option>
+            </select>
           </label>
         </div>
         <label>
-          Rol
-          <select id="admin-role">
-            <option value="socio">Socio</option>
-            <option value="admin">Directiva (Admin)</option>
-          </select>
+          Contenido de la noticia
+          <textarea id="admin-news-body" rows="5" minlength="10" maxlength="8000" placeholder="Escribe aquí el comunicado completo. Puedes usar saltos de línea para separar párrafos." required></textarea>
         </label>
-        <button type="submit" class="admin-primary-btn">Guardar socio</button>
-      </form>
-      <form class="admin-card" id="admin-bulk-form">
-        <h3>Carga masiva (desde Excel / CSV)</h3>
-        <p class="admin-hint">Sube un archivo <code>.csv</code> o pega filas desde Excel: <code>RUT, Código GY, Nombre, Apellido</code></p>
-        <label class="admin-file-label">
-          Cargar archivo CSV (opcional)
-          <input id="admin-csv-file" type="file" accept=".csv,.txt" />
+        <label>
+          Adjuntar imagen o PDF opcional (afiche, circular o acta, máx. 2 MB)
+          <input id="admin-news-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
         </label>
-        <textarea id="admin-bulk-text" rows="5" placeholder="12.345.678-5, ac10201, María, Soto&#10;15.678.901-k, ac10202, Carlos, Muñoz" required></textarea>
-        <button type="submit" class="admin-primary-btn">Importar socios</button>
+        <p class="admin-hint" id="admin-news-existing-file" hidden></p>
+        <div class="admin-check-row">
+          <label class="admin-check-inline">
+            <input id="admin-news-pinned" type="checkbox" />
+            <span>Fijar arriba (destacada)</span>
+          </label>
+          <label class="admin-check-inline">
+            <input id="admin-news-public" type="checkbox" />
+            <span>Mostrar también en el sitio público (visible sin login)</span>
+          </label>
+          <label class="admin-check-inline" id="admin-news-remove-file-wrap" hidden>
+            <input id="admin-news-remove-file" type="checkbox" />
+            <span>Quitar archivo adjunto actual</span>
+          </label>
+        </div>
+        <p class="admin-feedback" id="admin-news-feedback" role="status"></p>
+        <div class="admin-report-form-row">
+          <button type="submit" class="admin-primary-btn" id="admin-news-submit" style="padding:0 18px;">Publicar noticia</button>
+          <button type="button" class="admin-secondary-btn" id="admin-news-cancel" hidden>Cancelar edición</button>
+        </div>
       </form>
-    </div>
-    <div class="admin-toolbar">
-      <input id="admin-search" type="search" placeholder="Buscar socio por nombre, RUT o código GY..." aria-label="Buscar socio" />
-      <span class="admin-stats" id="admin-stats"></span>
-    </div>
-    <p class="admin-feedback" id="admin-feedback" role="status"></p>
-    <div class="admin-table-wrap">
-      <table class="admin-table">
-        <thead>
-          <tr>
-            <th>Nombre y apellido</th>
-            <th>RUT</th>
-            <th>Código GY</th>
-            <th>Estado</th>
-            <th>Clave</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody id="admin-members-body">
-          <tr><td colspan="6">Cargando padrón de socios...</td></tr>
-        </tbody>
-      </table>
+
+      <h3 class="news-divider-title">Noticias publicadas</h3>
+      <div class="news-feed" id="admin-news-list">
+        <div class="news-empty">Cargando noticias...</div>
+      </div>
     </div>
   `
 };
 
-function renderPortal(section) {
+function renderPortal(section, options = {}) {
   const target =
     section === "admin" && currentMember?.role !== "admin"
       ? "inicio"
@@ -697,10 +1077,14 @@ function renderPortal(section) {
     setDrawerOpen(true);
   });
 
-  if (target === "cuenta") {
+  if (target === "comunicados") {
+    setupNewsFeedPanel();
+  } else if (target === "canal") {
+    setupCanalPanel();
+  } else if (target === "cuenta") {
     setupAccountPanel();
   } else if (target === "admin") {
-    setupAdminPanel();
+    setupAdminPanel(options);
   }
 }
 
@@ -1039,7 +1423,351 @@ chatQuickChipsEl?.querySelectorAll("[data-question]").forEach((button) => {
   button.addEventListener("click", () => submitQuestion(button.dataset.question));
 });
 
-function setupAdminPanel() {
+function buildReportCardElement(item, options = {}) {
+  const { showAuthor = false, adminControls = null } = options;
+  const card = document.createElement("article");
+  card.className = "report-card";
+
+  const typeLabel = REPORT_TYPE_LABELS[item.type] || item.type;
+  const catLabel = REPORT_CATEGORY_LABELS[item.category] || item.category;
+  const statusLabel = REPORT_STATUS_LABELS[item.status] || item.status;
+  const authorText = item.isAnonymous
+    ? "Envío anónimo"
+    : item.memberName
+      ? `${item.memberName}${item.memberRut ? ` (${formatRutDisplay(item.memberRut)})` : ""}`
+      : "Socio identificado";
+
+  const attachmentHtml =
+    item.hasAttachment && item.attachmentUrl
+      ? `<div class="news-attachment-wrap"><a class="news-attachment-link" href="${escapeHtml(item.attachmentUrl)}" target="_blank" rel="noopener">Ver respaldo adjunto: ${escapeHtml(item.attachmentName || "Archivo")} ↗</a></div>`
+      : "";
+
+  const responseHtml = item.adminResponse
+    ? `
+      <div class="report-response">
+        <div class="report-response-head">
+          Respuesta de la Directiva${item.respondedBy ? ` · ${escapeHtml(item.respondedBy)}` : ""}${item.respondedAt ? ` · ${escapeHtml(formatDateShort(item.respondedAt))}` : ""}
+        </div>
+        <p>${escapeHtml(item.adminResponse)}</p>
+      </div>
+    `
+    : !adminControls
+      ? '<p class="admin-hint">Aún sin respuesta oficial de la directiva.</p>'
+      : "";
+
+  card.innerHTML = `
+    <div class="report-card-head">
+      <div class="report-badges">
+        <span class="news-pill type-pill-${escapeHtml(item.type)}">${escapeHtml(typeLabel)}</span>
+        <span class="news-pill status-pill-${escapeHtml(item.status)}">${escapeHtml(statusLabel)}</span>
+        <span class="news-pill news-pill-comunicado">${escapeHtml(catLabel)}</span>
+      </div>
+      <span class="report-code">${escapeHtml(item.trackingCode)}</span>
+    </div>
+    <h3>${escapeHtml(item.subject)}</h3>
+    <p class="report-desc">${escapeHtml(item.description)}</p>
+    ${attachmentHtml}
+    <div class="report-meta">
+      <span>Fecha: ${escapeHtml(formatDateShort(item.createdAt))}</span>
+      ${showAuthor ? `<span>Remitente: <strong>${escapeHtml(authorText)}</strong></span>` : ""}
+    </div>
+    ${responseHtml}
+  `;
+
+  if (adminControls) {
+    const form = document.createElement("form");
+    form.className = "admin-report-form";
+    form.innerHTML = `
+      <div class="admin-report-form-row">
+        <select name="status" aria-label="Cambiar estado">
+          ${Object.entries(REPORT_STATUS_LABELS)
+            .map(
+              ([val, label]) =>
+                `<option value="${val}"${item.status === val ? " selected" : ""}>${label}</option>`
+            )
+            .join("")}
+        </select>
+        <button type="submit" class="admin-primary-btn" style="height:36px;padding:0 14px;margin-top:0;">Guardar estado / respuesta</button>
+        <button type="button" class="admin-secondary-btn admin-btn-danger" data-delete-report>Eliminar</button>
+      </div>
+      <textarea name="adminResponse" rows="2" maxlength="3000" placeholder="Escribe la respuesta oficial que verá el socio...">${escapeHtml(item.adminResponse || "")}</textarea>
+    `;
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const status = form.querySelector('select[name="status"]').value;
+      const adminResponse = form.querySelector('textarea[name="adminResponse"]').value;
+      await adminControls.onSave(item.id, status, adminResponse);
+    });
+    form.querySelector("[data-delete-report]").addEventListener("click", () => {
+      if (window.confirm(`¿Eliminar permanentemente el caso ${item.trackingCode}?`)) {
+        adminControls.onDelete(item.id);
+      }
+    });
+    card.appendChild(form);
+  }
+
+  return card;
+}
+
+function setupNewsFeedPanel() {
+  const feedEl = document.querySelector("#portal-news-feed");
+  const feedbackEl = document.querySelector("#news-feedback");
+  const filterButtons = document.querySelectorAll("#news-filters button");
+  const publishBtn = document.querySelector("#portal-quick-publish-news");
+  const isAdmin = currentMember?.role === "admin";
+  let allNews = [];
+  let activeCategory = "all";
+
+  publishBtn?.addEventListener("click", () => {
+    renderPortal("admin", { adminTab: "noticias" });
+  });
+
+  function renderFeed() {
+    const filtered =
+      activeCategory === "all"
+        ? allNews
+        : allNews.filter((item) => item.category === activeCategory);
+
+    feedEl.innerHTML = "";
+    if (!filtered.length) {
+      feedEl.innerHTML =
+        '<div class="news-empty">Aún no hay noticias publicadas en esta categoría.</div>';
+      return;
+    }
+
+    filtered.forEach((item) => {
+      const card = buildNewsCardElement(item, {
+        showAdminControls: isAdmin,
+        onEdit: isAdmin
+          ? (newsItem) => renderPortal("admin", { adminTab: "noticias", editNews: newsItem })
+          : null,
+        onTogglePin: isAdmin
+          ? async (newsItem) => {
+              feedbackEl.textContent = "Actualizando noticia...";
+              try {
+                const res = await fetch("api/admin/news", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: newsItem.id, pinned: !newsItem.pinned })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "No se pudo actualizar.");
+                feedbackEl.textContent = newsItem.pinned
+                  ? "Noticia desfijada."
+                  : "Noticia fijada en la parte superior.";
+                await fetchNews();
+                loadPublicNews();
+              } catch (err) {
+                feedbackEl.textContent = err.message;
+              }
+            }
+          : null,
+        onDelete: isAdmin
+          ? async (newsItem) => {
+              if (!window.confirm(`¿Eliminar la noticia "${newsItem.title}"?`)) return;
+              feedbackEl.textContent = "Eliminando noticia...";
+              try {
+                const res = await fetch("api/admin/news", {
+                  method: "DELETE",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: newsItem.id })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "No se pudo eliminar.");
+                feedbackEl.textContent = "Noticia eliminada.";
+                chatSession.knowledge = null;
+                await fetchNews();
+                loadPublicNews();
+              } catch (err) {
+                feedbackEl.textContent = err.message;
+              }
+            }
+          : null
+      });
+      feedEl.appendChild(card);
+    });
+  }
+
+  async function fetchNews() {
+    try {
+      const res = await fetch("api/news");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No se pudieron cargar las noticias.");
+      allNews = Array.isArray(data.news) ? data.news : [];
+      if (data.migrationRequired && isAdmin) {
+        feedbackEl.textContent =
+          "Aviso para Directiva: falta aplicar la migración D1 (0004_reports_and_news.sql) en producción.";
+      }
+      renderFeed();
+    } catch (err) {
+      feedEl.innerHTML = `<div class="news-empty">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCategory = btn.dataset.newsCat;
+      filterButtons.forEach((b) => b.classList.toggle("active", b === btn));
+      renderFeed();
+    });
+  });
+
+  fetchNews();
+}
+
+function setupCanalPanel() {
+  const form = document.querySelector("#canal-form");
+  const typeButtons = document.querySelectorAll("#canal-type-group button");
+  const feedbackEl = document.querySelector("#canal-feedback");
+  const receiptEl = document.querySelector("#canal-receipt");
+  const submitBtn = document.querySelector("#canal-submit");
+  const myReportsEl = document.querySelector("#canal-my-reports");
+  const trackForm = document.querySelector("#canal-track-form");
+  const trackFeedback = document.querySelector("#canal-track-feedback");
+  const trackResult = document.querySelector("#canal-track-result");
+
+  let selectedType = "denuncia";
+
+  typeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedType = btn.dataset.reportType;
+      typeButtons.forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+
+  async function refreshMyReports() {
+    try {
+      const res = await fetch("api/reports");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No se pudieron cargar tus envíos.");
+      const list = Array.isArray(data.reports) ? data.reports : [];
+      myReportsEl.innerHTML = "";
+      if (!list.length) {
+        myReportsEl.innerHTML =
+          '<div class="news-empty">Todavía no tienes envíos identificados registrados. (Los envíos anónimos se consultan arriba con su código de seguimiento).</div>';
+        return;
+      }
+      list.forEach((item) => {
+        myReportsEl.appendChild(buildReportCardElement(item));
+      });
+    } catch (err) {
+      myReportsEl.innerHTML = `<div class="news-empty">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    feedbackEl.textContent = "";
+    receiptEl.hidden = true;
+    submitBtn.disabled = true;
+
+    try {
+      const category = document.querySelector("#canal-category").value;
+      const subject = document.querySelector("#canal-subject").value.trim();
+      const description = document.querySelector("#canal-description").value.trim();
+      const isAnonymous = document.querySelector("#canal-anonymous").checked;
+      const fileInput = document.querySelector("#canal-file");
+      const file = fileInput?.files?.[0] || null;
+
+      feedbackEl.textContent = file ? "Procesando archivo adjunto y enviando..." : "Enviando a la directiva...";
+      const attachment = file ? await readFileAsAttachment(file) : null;
+
+      const res = await fetch("api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: selectedType,
+          category,
+          subject,
+          description,
+          isAnonymous,
+          attachment
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No se pudo registrar tu envío.");
+
+      const code = data.report?.trackingCode || "";
+      form.reset();
+      feedbackEl.textContent = "";
+      receiptEl.hidden = false;
+      receiptEl.innerHTML = `
+        <strong>Envío registrado correctamente.</strong>
+        ${
+          isAnonymous
+            ? " Tu identidad NO fue guardada. Guarda este código para consultar la respuesta de la directiva:"
+            : " Puedes ver su avance abajo en 'Mis envíos identificados' o con este código:"
+        }
+        <div class="canal-receipt-code">
+          <strong>${escapeHtml(code)}</strong>
+          <button type="button" id="copy-tracking-code">Copiar código</button>
+        </div>
+      `;
+      receiptEl.querySelector("#copy-tracking-code")?.addEventListener("click", async (e) => {
+        try {
+          await navigator.clipboard.writeText(code);
+          e.currentTarget.textContent = "Copiado ✓";
+        } catch {
+          e.currentTarget.textContent = code;
+        }
+      });
+
+      if (!isAnonymous) {
+        refreshMyReports();
+      }
+    } catch (err) {
+      feedbackEl.textContent = err.message;
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  trackForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const code = document.querySelector("#canal-track-input").value.trim().toUpperCase();
+    trackFeedback.textContent = "Consultando código...";
+    trackResult.innerHTML = "";
+    try {
+      const res = await fetch(`api/reports/track?code=${encodeURIComponent(code)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No se encontró ese código.");
+      trackFeedback.textContent = "";
+      trackResult.appendChild(buildReportCardElement(data.report));
+    } catch (err) {
+      trackFeedback.textContent = err.message;
+    }
+  });
+
+  refreshMyReports();
+}
+
+function setupAdminPanel(options = {}) {
+  const subtabs = document.querySelectorAll("#admin-subtabs button");
+  const panes = {
+    socios: document.querySelector("#admin-pane-socios"),
+    canal: document.querySelector("#admin-pane-canal"),
+    noticias: document.querySelector("#admin-pane-noticias")
+  };
+
+  function setAdminTab(tabName) {
+    const activeTab = panes[tabName] ? tabName : "socios";
+    subtabs.forEach((btn) => {
+      const active = btn.dataset.adminTab === activeTab;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    Object.entries(panes).forEach(([key, el]) => {
+      if (el) el.hidden = key !== activeTab;
+    });
+    if (activeTab === "canal") refreshAdminReports();
+    if (activeTab === "noticias") refreshAdminNews();
+  }
+
+  subtabs.forEach((btn) => {
+    btn.addEventListener("click", () => setAdminTab(btn.dataset.adminTab));
+  });
+
+  // --- SUBTAB 1: PADRÓN DE SOCIOS ---
   const addForm = document.querySelector("#admin-add-form");
   const bulkForm = document.querySelector("#admin-bulk-form");
   const searchInput = document.querySelector("#admin-search");
@@ -1274,7 +2002,283 @@ function setupAdminPanel() {
     }
   });
 
+  // --- SUBTAB 2: BANDEJA DE DENUNCIAS Y SUGERENCIAS ---
+  const reportsListEl = document.querySelector("#admin-reports-list");
+  const reportsSummaryEl = document.querySelector("#admin-reports-summary");
+  const reportsFeedbackEl = document.querySelector("#admin-reports-feedback");
+  const reportsTypeFilter = document.querySelector("#admin-reports-type-filter");
+  const reportsStatusFilter = document.querySelector("#admin-reports-status-filter");
+  const reportsRefreshBtn = document.querySelector("#admin-reports-refresh");
+  const pendingBadgeEl = document.querySelector("#admin-reports-pending-badge");
+
+  async function refreshAdminReports() {
+    const params = new URLSearchParams();
+    if (reportsTypeFilter?.value) params.set("type", reportsTypeFilter.value);
+    if (reportsStatusFilter?.value) params.set("status", reportsStatusFilter.value);
+    try {
+      const res = await fetch(`api/admin/reports${params.toString() ? `?${params}` : ""}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No se pudo cargar la bandeja.");
+      const s = data.summary || {};
+      if (pendingBadgeEl) {
+        const pendingCount = Number(s.recibido || 0);
+        pendingBadgeEl.textContent = String(pendingCount);
+        pendingBadgeEl.hidden = pendingCount <= 0;
+      }
+      if (reportsSummaryEl) {
+        reportsSummaryEl.innerHTML = `
+          <span>Total: ${s.total || 0}</span>
+          <span>Recibidos: ${s.recibido || 0}</span>
+          <span>En revisión/gestión: ${(s.en_revision || 0) + (s.en_gestion || 0)}</span>
+          <span>Resueltos: ${s.resuelto || 0}</span>
+          <span>Denuncias: ${s.denuncias || 0}</span>
+          <span>Sugerencias/Mejoras: ${(s.sugerencias || 0) + (s.mejoras || 0)}</span>
+        `;
+      }
+      if (data.migrationRequired) {
+        reportsFeedbackEl.textContent =
+          "Falta aplicar la migración D1 (0004_reports_and_news.sql) para activar esta bandeja.";
+      }
+      const list = Array.isArray(data.reports) ? data.reports : [];
+      reportsListEl.innerHTML = "";
+      if (!list.length) {
+        reportsListEl.innerHTML =
+          '<div class="news-empty">No hay denuncias ni sugerencias con el filtro actual.</div>';
+        return;
+      }
+      list.forEach((item) => {
+        reportsListEl.appendChild(
+          buildReportCardElement(item, {
+            showAuthor: true,
+            adminControls: {
+              onSave: async (id, status, adminResponse) => {
+                reportsFeedbackEl.textContent = "Guardando actualización...";
+                try {
+                  const patchRes = await fetch("api/admin/reports", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id, status, adminResponse })
+                  });
+                  const patchData = await patchRes.json();
+                  if (!patchRes.ok) throw new Error(patchData.error || "No se pudo guardar.");
+                  reportsFeedbackEl.textContent = "Estado y respuesta guardados correctamente.";
+                  await refreshAdminReports();
+                } catch (err) {
+                  reportsFeedbackEl.textContent = err.message;
+                }
+              },
+              onDelete: async (id) => {
+                reportsFeedbackEl.textContent = "Eliminando caso...";
+                try {
+                  const delRes = await fetch("api/admin/reports", {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id })
+                  });
+                  const delData = await delRes.json();
+                  if (!delRes.ok) throw new Error(delData.error || "No se pudo eliminar.");
+                  reportsFeedbackEl.textContent = "Caso eliminado correctamente.";
+                  await refreshAdminReports();
+                } catch (err) {
+                  reportsFeedbackEl.textContent = err.message;
+                }
+              }
+            }
+          })
+        );
+      });
+    } catch (err) {
+      reportsListEl.innerHTML = `<div class="news-empty">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  reportsTypeFilter?.addEventListener("change", refreshAdminReports);
+  reportsStatusFilter?.addEventListener("change", refreshAdminReports);
+  reportsRefreshBtn?.addEventListener("click", refreshAdminReports);
+
+  // --- SUBTAB 3: PUBLICADOR FÁCIL DE NOTICIAS ---
+  const newsForm = document.querySelector("#admin-news-form");
+  const newsFormTitle = document.querySelector("#admin-news-form-title");
+  const newsIdInput = document.querySelector("#admin-news-id");
+  const newsTitleInput = document.querySelector("#admin-news-title");
+  const newsCategorySelect = document.querySelector("#admin-news-category");
+  const newsBodyTextarea = document.querySelector("#admin-news-body");
+  const newsFileInput = document.querySelector("#admin-news-file");
+  const newsExistingFileEl = document.querySelector("#admin-news-existing-file");
+  const newsRemoveFileWrap = document.querySelector("#admin-news-remove-file-wrap");
+  const newsRemoveFileInput = document.querySelector("#admin-news-remove-file");
+  const newsPinnedInput = document.querySelector("#admin-news-pinned");
+  const newsPublicInput = document.querySelector("#admin-news-public");
+  const newsFeedbackEl = document.querySelector("#admin-news-feedback");
+  const newsSubmitBtn = document.querySelector("#admin-news-submit");
+  const newsCancelBtn = document.querySelector("#admin-news-cancel");
+  const adminNewsListEl = document.querySelector("#admin-news-list");
+
+  function resetNewsForm() {
+    newsForm?.reset();
+    if (newsIdInput) newsIdInput.value = "";
+    if (newsFormTitle) newsFormTitle.textContent = "Publicar nueva noticia o comunicado";
+    if (newsSubmitBtn) newsSubmitBtn.textContent = "Publicar noticia";
+    if (newsCancelBtn) newsCancelBtn.hidden = true;
+    if (newsExistingFileEl) {
+      newsExistingFileEl.hidden = true;
+      newsExistingFileEl.textContent = "";
+    }
+    if (newsRemoveFileWrap) newsRemoveFileWrap.hidden = true;
+  }
+
+  function loadNewsIntoForm(item) {
+    if (!item) return;
+    newsIdInput.value = String(item.id);
+    newsTitleInput.value = item.title || "";
+    newsCategorySelect.value = item.category || "comunicado";
+    newsBodyTextarea.value = item.body || "";
+    newsPinnedInput.checked = Boolean(item.pinned);
+    newsPublicInput.checked = Boolean(item.isPublic);
+    newsFileInput.value = "";
+    if (item.hasAttachment && item.attachmentName) {
+      newsExistingFileEl.textContent = `Archivo actual adjunto: ${item.attachmentName}`;
+      newsExistingFileEl.hidden = false;
+      newsRemoveFileWrap.hidden = false;
+      newsRemoveFileInput.checked = false;
+    } else {
+      newsExistingFileEl.hidden = true;
+      newsRemoveFileWrap.hidden = true;
+    }
+    newsFormTitle.textContent = `Editando noticia: ${item.title}`;
+    newsSubmitBtn.textContent = "Guardar cambios";
+    newsCancelBtn.hidden = false;
+    newsTitleInput.focus();
+    newsForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  newsCancelBtn?.addEventListener("click", () => {
+    resetNewsForm();
+    newsFeedbackEl.textContent = "";
+  });
+
+  async function refreshAdminNews() {
+    try {
+      const res = await fetch("api/news");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No se pudieron cargar las noticias.");
+      const list = Array.isArray(data.news) ? data.news : [];
+      adminNewsListEl.innerHTML = "";
+      if (!list.length) {
+        adminNewsListEl.innerHTML =
+          '<div class="news-empty">Todavía no hay noticias publicadas. Usa el formulario de arriba para crear la primera.</div>';
+        return;
+      }
+      list.forEach((item) => {
+        adminNewsListEl.appendChild(
+          buildNewsCardElement(item, {
+            showAdminControls: true,
+            onEdit: (newsItem) => loadNewsIntoForm(newsItem),
+            onTogglePin: async (newsItem) => {
+              newsFeedbackEl.textContent = "Actualizando...";
+              try {
+                const patchRes = await fetch("api/admin/news", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: newsItem.id, pinned: !newsItem.pinned })
+                });
+                const patchData = await patchRes.json();
+                if (!patchRes.ok) throw new Error(patchData.error || "No se pudo actualizar.");
+                newsFeedbackEl.textContent = newsItem.pinned
+                  ? "Noticia desfijada."
+                  : "Noticia fijada arriba.";
+                await refreshAdminNews();
+                loadPublicNews();
+              } catch (err) {
+                newsFeedbackEl.textContent = err.message;
+              }
+            },
+            onDelete: async (newsItem) => {
+              if (!window.confirm(`¿Eliminar permanentemente "${newsItem.title}"?`)) return;
+              newsFeedbackEl.textContent = "Eliminando...";
+              try {
+                const delRes = await fetch("api/admin/news", {
+                  method: "DELETE",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: newsItem.id })
+                });
+                const delData = await delRes.json();
+                if (!delRes.ok) throw new Error(delData.error || "No se pudo eliminar.");
+                if (newsIdInput.value === String(newsItem.id)) resetNewsForm();
+                newsFeedbackEl.textContent = "Noticia eliminada correctamente.";
+                chatSession.knowledge = null;
+                await refreshAdminNews();
+                loadPublicNews();
+              } catch (err) {
+                newsFeedbackEl.textContent = err.message;
+              }
+            }
+          })
+        );
+      });
+    } catch (err) {
+      adminNewsListEl.innerHTML = `<div class="news-empty">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  newsForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    newsSubmitBtn.disabled = true;
+    const editingId = Number(newsIdInput.value || 0);
+    const isEdit = editingId > 0;
+
+    try {
+      const file = newsFileInput?.files?.[0] || null;
+      newsFeedbackEl.textContent = file
+        ? "Subiendo adjunto y publicando..."
+        : isEdit
+          ? "Guardando cambios..."
+          : "Publicando noticia...";
+      const attachment = file ? await readFileAsAttachment(file) : null;
+
+      const payload = {
+        ...(isEdit ? { id: editingId } : {}),
+        title: newsTitleInput.value.trim(),
+        category: newsCategorySelect.value,
+        body: newsBodyTextarea.value.trim(),
+        pinned: newsPinnedInput.checked,
+        isPublic: newsPublicInput.checked,
+        ...(attachment ? { attachment } : {}),
+        ...(isEdit && newsRemoveFileInput?.checked ? { removeAttachment: true } : {})
+      };
+
+      const res = await fetch("api/admin/news", {
+        method: isEdit ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No se pudo guardar la noticia.");
+
+      resetNewsForm();
+      newsFeedbackEl.textContent = isEdit
+        ? "Noticia actualizada correctamente."
+        : "Noticia publicada correctamente. Ya está visible para los socios y el Asistente IA.";
+      chatSession.knowledge = null;
+      await refreshAdminNews();
+      loadPublicNews();
+    } catch (err) {
+      newsFeedbackEl.textContent = err.message;
+    } finally {
+      newsSubmitBtn.disabled = false;
+    }
+  });
+
   refreshMembers();
+  refreshAdminReports();
+
+  if (options.adminTab) {
+    setAdminTab(options.adminTab);
+  }
+  if (options.editNews) {
+    setAdminTab("noticias");
+    loadNewsIntoForm(options.editNews);
+  }
 }
 
 [...document.querySelectorAll("dialog")].forEach((dialog) => {
@@ -1285,3 +2289,4 @@ function setupAdminPanel() {
 
 syncAssistantAuthState();
 checkExistingSession();
+loadPublicNews();
