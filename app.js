@@ -628,21 +628,6 @@ const portalTemplates = {
       <div class="news-feed" id="portal-news-feed">
         <div class="news-empty">Cargando noticias y comunicados...</div>
       </div>
-
-      <h3 class="news-divider-title">Documentos y accesos permanentes</h3>
-      <div class="resource-grid">
-        <article class="resource-card">
-          <h3>Contrato Colectivo 2025–2028</h3>
-          <p>Texto vigente disponible para consulta directa y descarga en PDF exclusivo para socios acreditados.</p>
-          <a href="assets/contrato-colectivo-2025-2028.pdf" target="_blank" rel="noopener">Abrir Contrato PDF ↗</a>
-        </article>
-        <article class="resource-card">
-          <h3>Rol de turnos 2027 (Sistema 6x2)</h3>
-          <p>Calendario anual oficial listo para revisar en pantalla o descargar en PDF desde celular o computador.</p>
-          <button type="button" class="resource-action" data-goto-section="turnos">Ir a Rol de turnos →</button>
-        </article>
-      </div>
-      <p class="portal-ai-hint">¿Buscas un tema puntual dentro del contrato o de las noticias recientes? Consúltalo en el <strong>Asistente IA</strong> en la esquina inferior derecha.</p>
     `;
   },
   canal: `
