@@ -637,7 +637,7 @@ dialog::backdrop { background: rgba(4,18,43,.72); backdrop-filter: blur(5px); }
 .news-filters button { border: 1px solid var(--line); border-radius: 999px; background: white; color: #40506a; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .news-filters button:hover { border-color: var(--blue); color: var(--navy); }
 .news-filters button.active { background: var(--navy); border-color: var(--navy); color: white; }
-.news-feed { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.news-feed { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; align-items: start; }
 .public-news-grid { grid-template-columns: repeat(3, 1fr); }
 .news-card {
   border: 1px solid var(--line);
@@ -667,7 +667,7 @@ dialog::backdrop { background: rgba(4,18,43,.72); backdrop-filter: blur(5px); }
 .news-body p { margin: 0 0 8px; }
 .news-body p:last-child { margin-bottom: 0; }
 .news-attachment-wrap { margin-top: 2px; }
-.news-attachment-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.news-attachment-img { width: 100%; height: auto; object-fit: contain; border-radius: 8px; border: 1px solid var(--line); background: #f8fafd; display: block; }
 .news-attachment-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 6px; background: #eef4fb; color: var(--navy); font-size: 12.5px; font-weight: 700; border: 1px solid #d1e0f2; }
 .news-attachment-link:hover { background: #e1ecf9; }
 .news-card-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid #edf1f6; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
