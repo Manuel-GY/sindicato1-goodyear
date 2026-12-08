@@ -1,7 +1,7 @@
 // Generado automáticamente por scripts/build-knowledge.mjs desde knowledge/ (sin PDFs privados).
 export const KNOWLEDGE_INDEX = {
   "version": 2,
-  "updatedAt": "2026-12-08T21:31:51.586Z",
+  "updatedAt": "2026-12-08T21:48:49.285Z",
   "documents": [
     {
       "docId": "institucional",
@@ -162,7 +162,7 @@ export const KNOWLEDGE_INDEX = {
       "portalSection": "contactos",
       "href": null,
       "sourceType": "markdown",
-      "text": "- **Recursos Humanos Goodyear (RRHH):** Para liquidaciones de sueldo, tramitación de licencias médicas y solicitudes administrativas propias de la empresa (como formularios de beca escolar), escribe al correo de RRHH Goodyear: **valeria_gutierrezgana@goodyear.com**.\n- **Orientación gremial, bienestar y asesoría legal:** Escribe directamente al correo oficial del sindicato **sindicatogy@gmail.com**."
+      "text": "- **Recursos Humanos Goodyear (RRHH):** Para liquidaciones de sueldo, tramitación de licencias médicas y solicitudes administrativas propias de la empresa (como formularios de beca escolar), escribe al correo de RRHH Goodyear: **valeria_gutierrezgana@goodyear.com**.\n- **Postulación laboral a Goodyear Chile:** Para postular o referir postulantes a la empresa, utiliza el enlace oficial de postulación: https://login.airavirtual.com/offer_info/aI4sKqVheBzaSmHqkn6f?fbrefresh=BRYGyyoLxaOyl67C&utm_campaign=google_jobs_apply&utm_medium=organic&utm_source=google_jobs_apply\n- **Orientación gremial, bienestar y asesoría legal:** Escribe directamente al correo oficial del sindicato **sindicatogy@gmail.com**."
     },
     {
       "id": "beneficios#1",

@@ -25,4 +25,5 @@ La directiva vigente del Sindicato Nacional N°1 de Trabajadores de Goodyear Chi
 
 ## Trámites de empresa y orientación gremial
 - **Recursos Humanos Goodyear (RRHH):** Para liquidaciones de sueldo, tramitación de licencias médicas y solicitudes administrativas propias de la empresa (como formularios de beca escolar), escribe al correo de RRHH Goodyear: **valeria_gutierrezgana@goodyear.com**.
+- **Postulación laboral a Goodyear Chile:** Para postular o referir postulantes a la empresa, utiliza el enlace oficial de postulación: https://login.airavirtual.com/offer_info/aI4sKqVheBzaSmHqkn6f?fbrefresh=BRYGyyoLxaOyl67C&utm_campaign=google_jobs_apply&utm_medium=organic&utm_source=google_jobs_apply
 - **Orientación gremial, bienestar y asesoría legal:** Escribe directamente al correo oficial del sindicato **sindicatogy@gmail.com**.

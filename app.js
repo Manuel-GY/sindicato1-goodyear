@@ -355,7 +355,7 @@ function showPublicSite() {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-function showPortalView(initialSection = "inicio") {
+function showPortalView(initialSection = "comunicados") {
   publicSite.hidden = true;
   portalView.hidden = false;
   renderPortal(initialSection);
@@ -426,7 +426,7 @@ function applyAuthenticatedMember(member) {
   syncAssistantAuthState();
 }
 
-function openPortalForMember(member, initialSection = "inicio") {
+function openPortalForMember(member, initialSection = "comunicados") {
   applyAuthenticatedMember(member);
   if (loginModal.open) loginModal.close();
   showPortalView(initialSection);
@@ -531,7 +531,7 @@ loginForm.addEventListener("submit", async (event) => {
 
     passwordInput.value = "";
     confirmPasswordInput.value = "";
-    openPortalForMember(result.member, "inicio");
+    openPortalForMember(result.member, "comunicados");
   } catch {
     formError.textContent = "No hay conexión con el servidor del portal. Intenta nuevamente.";
   } finally {
@@ -555,93 +555,9 @@ document.querySelector("#logout").addEventListener("click", async () => {
 });
 
 const portalTemplates = {
-  inicio: () => {
-    const firstName = currentMember ? escapeHtml(currentMember.fullName.split(" ")[0]) : "Socio";
-    const adminShortcut =
-      currentMember?.role === "admin"
-        ? `
-          <button type="button" class="quick-strip-btn quick-strip-admin" data-goto-section="admin">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4Z"/><path d="M9 12l2 2 4-4"/></svg>
-            Panel Directiva (Admin) →
-          </button>
-        `
-        : "";
-    return `
-      <div class="portal-welcome portal-welcome-compact">
-        <div class="portal-welcome-copy">
-          <p class="portal-kicker">Portal exclusivo de socios</p>
-          <h1>Hola, ${firstName}.</h1>
-          <p>Todo lo esencial del Sindicato N°1 en un solo lugar. Para dudas rápidas, usa el <strong>Asistente IA</strong> en la esquina inferior derecha.</p>
-        </div>
-      </div>
-
-      <div class="dash-grid dash-grid-2x2">
-        <button type="button" class="dash-card" data-goto-section="turnos">
-          <span class="dash-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
-          </span>
-          <div class="dash-body">
-            <h3>Rol de turnos 2027</h3>
-            <p>Consulta en pantalla o descarga el calendario oficial del Sistema 6x2.</p>
-          </div>
-          <span class="dash-arrow">Ver turnos →</span>
-        </button>
-
-        <button type="button" class="dash-card" data-goto-section="comunicados">
-          <span class="dash-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4V4Z"/></svg>
-          </span>
-          <div class="dash-body">
-            <h3>Noticias y comunicados</h3>
-            <p>Novedades oficiales de la directiva, asambleas, actividades y avisos.</p>
-          </div>
-          <span class="dash-arrow">Ver noticias →</span>
-        </button>
-
-        <button type="button" class="dash-card" data-goto-section="canal">
-          <span class="dash-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
-          </span>
-          <div class="dash-body">
-            <h3>Denuncias, sugerencias y mejoras</h3>
-            <p>Canal confidencial o anónimo con código de seguimiento directo a la directiva.</p>
-          </div>
-          <span class="dash-arrow">Abrir canal →</span>
-        </button>
-
-        <button type="button" class="dash-card" data-goto-section="contactos">
-          <span class="dash-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
-          </span>
-          <div class="dash-body">
-            <h3>Correos de contacto (Directiva y RRHH)</h3>
-            <p>Directiva sindical (sindicatogy@gmail.com) y RRHH Goodyear.</p>
-          </div>
-          <span class="dash-arrow">Ver contactos →</span>
-        </button>
-      </div>
-
-      <div class="portal-quick-strip" aria-label="Accesos secundarios">
-        <button type="button" class="quick-strip-btn" data-goto-section="beneficios">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v7H4v-7M2 8h20v4H2zM12 8v11"/></svg>
-          Beneficios y convenios
-        </button>
-        <a class="quick-strip-btn" href="assets/contrato-colectivo-2025-2028.pdf" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v4h4M9 11h6M9 15h6"/></svg>
-          Contrato Colectivo PDF ↗
-        </a>
-        <button type="button" class="quick-strip-btn" data-goto-section="cuenta">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-          Mi cuenta
-        </button>
-        ${adminShortcut}
-      </div>
-    `;
-  },
   turnos: `
     <div class="portal-section-head">
       <div>
-        <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
         <h2>Rol de turnos anual</h2>
         <p class="portal-subtitle">Documento oficial disponible para socios acreditados</p>
       </div>
@@ -657,7 +573,6 @@ const portalTemplates = {
     <p class="portal-ai-hint">Si estás desde celular y prefieres verlo a pantalla completa, usa <strong>Abrir / descargar PDF ↗</strong>.</p>
   `,
   beneficios: `
-    <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
     <h2>Beneficios y convenios</h2>
     <p class="portal-subtitle">Información vigente exclusiva para socios acreditados</p>
     <div class="resource-grid">
@@ -689,15 +604,15 @@ const portalTemplates = {
   `,
   comunicados: () => {
     const isAdmin = currentMember?.role === "admin";
+    const firstName = currentMember ? escapeHtml(currentMember.fullName.split(" ")[0]) : "Socio";
     const publishBtn = isAdmin
       ? '<button type="button" class="turnos-download-btn" id="portal-quick-publish-news">+ Publicar noticia</button>'
       : "";
     return `
       <div class="portal-section-head">
         <div>
-          <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
           <h2>Noticias y comunicados</h2>
-          <p class="portal-subtitle">Novedades oficiales publicadas por la directiva sindical</p>
+          <p class="portal-subtitle">Hola, ${firstName}. Novedades oficiales de la directiva sindical · Usa el <strong>Asistente IA</strong> abajo a la derecha para cualquier consulta.</p>
         </div>
         ${publishBtn}
       </div>
@@ -731,7 +646,6 @@ const portalTemplates = {
     `;
   },
   canal: `
-    <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
     <h2>Canal de denuncias, sugerencias y mejoras</h2>
     <p class="portal-subtitle">Espacio confidencial exclusivo para socios acreditados. Puedes identificarte o enviar de forma 100% anónima.</p>
 
@@ -799,9 +713,8 @@ const portalTemplates = {
     </div>
   `,
   contactos: `
-    <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
     <h2>Directiva y canales de contacto</h2>
-    <p class="portal-subtitle">Representación vigente y canales oficiales del sindicato (Lunes a viernes 9:00 a 19:00 hrs)</p>
+    <p class="portal-subtitle">Representación vigente, RRHH Goodyear y canales oficiales (Lunes a viernes 9:00 a 19:00 hrs)</p>
     <div class="resource-grid">
       <article class="resource-card">
         <h3>Directiva vigente</h3>
@@ -819,14 +732,19 @@ const portalTemplates = {
         <a href="mailto:sindicatogy@gmail.com">sindicatogy@gmail.com →</a>
       </article>
       <article class="resource-card">
-        <h3>Asesoría legal y orientación</h3>
-        <p>Apoyo jurídico para socios y familias en áreas Laboral, Familia, Civil y Penal coordinado con la directiva.</p>
-        <a href="mailto:sindicatogy@gmail.com?subject=Solicitud%20Asesor%C3%ADa%20Legal">Solicitar hora por correo →</a>
-      </article>
-      <article class="resource-card">
         <h3>RRHH Goodyear (Recursos Humanos)</h3>
         <p>Contacto de Recursos Humanos Goodyear para consultas de liquidaciones de sueldo, licencias médicas y trámites administrativos de planta.</p>
         <a href="mailto:valeria_gutierrezgana@goodyear.com">valeria_gutierrezgana@goodyear.com →</a>
+      </article>
+      <article class="resource-card">
+        <h3>Postulación a la empresa (Goodyear)</h3>
+        <p>Enlace oficial para postular o referir postulantes a vacantes laborales en Goodyear Chile.</p>
+        <a href="https://login.airavirtual.com/offer_info/aI4sKqVheBzaSmHqkn6f?fbrefresh=BRYGyyoLxaOyl67C&amp;utm_campaign=google_jobs_apply&amp;utm_medium=organic&amp;utm_source=google_jobs_apply" target="_blank" rel="noopener">Ir al portal de postulación ↗</a>
+      </article>
+      <article class="resource-card">
+        <h3>Asesoría legal y orientación</h3>
+        <p>Apoyo jurídico para socios y familias en áreas Laboral, Familia, Civil y Penal coordinado con la directiva.</p>
+        <a href="mailto:sindicatogy@gmail.com?subject=Solicitud%20Asesor%C3%ADa%20Legal">Solicitar hora por correo →</a>
       </article>
       <article class="resource-card">
         <h3>Sede sindical Maipú</h3>
@@ -836,7 +754,6 @@ const portalTemplates = {
     </div>
   `,
   cuenta: `
-    <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
     <h2>Mi cuenta</h2>
     <p class="portal-subtitle">Datos de tu perfil acreditado y cambio de contraseña</p>
     <div class="admin-grid">
@@ -867,7 +784,6 @@ const portalTemplates = {
     </div>
   `,
   admin: `
-    <button type="button" class="portal-back-link" data-goto-section="inicio">← Volver al inicio</button>
     <h2>Panel de Directiva</h2>
     <p class="portal-subtitle">Administra el padrón de socios, responde denuncias y sugerencias, y publica noticias al instante.</p>
 
@@ -1032,10 +948,10 @@ const portalTemplates = {
 function renderPortal(section, options = {}) {
   const target =
     section === "admin" && currentMember?.role !== "admin"
-      ? "inicio"
+      ? "comunicados"
       : portalTemplates[section]
         ? section
-        : "inicio";
+        : "comunicados";
 
   const tpl = portalTemplates[target];
   portalContent.innerHTML = typeof tpl === "function" ? tpl() : tpl;
