@@ -880,8 +880,12 @@ export default {
     if (url.protocol === "https:") {
       headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
     }
-    if (path.startsWith("/img/") && !headers.has("Cache-Control")) {
-      headers.set("Cache-Control", "public, max-age=86400");
+    if (path === "/" || path === "/index.html") {
+      headers.set("Cache-Control", "no-cache");
+    } else if ((path === "/styles.css" || path === "/app.js") && url.searchParams.has("v")) {
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    } else if (path.startsWith("/img/") && !headers.has("Cache-Control")) {
+      headers.set("Cache-Control", "public, max-age=604800");
     }
     return new Response(assetResponse.body, {
       status: assetResponse.status,
